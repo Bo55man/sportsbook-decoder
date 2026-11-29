@@ -14,8 +14,7 @@
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
       --green: #10b981;
-      --gold: #f59e0b;
-      --red: #ef4444;
+      --sky: #38bdf8;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -46,11 +45,10 @@
 
     .table-container { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; margin-bottom: 14px; }
     table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
-    th { background: #0f1521; color: var(--text-muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border); }
-    td { padding: 8px 10px; border-bottom: 1px solid #1a2333; }
+    th { background: #0f1521; color: var(--text-muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 8px 10px; border-bottom: 1px solid #1a2333; white-space: nowrap; }
     tr:last-child td { border-bottom: none; }
-    .edge-pos { color: var(--green); font-weight: 700; }
-    .btn-pin { background: #1e293b; color: #38bdf8; border: 1px solid #334155; font-size: 11px; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+    .btn-pin { background: #1e293b; color: var(--sky); border: 1px solid #334155; font-size: 11px; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
     .btn-voice { background: #334155; color: #fff; font-size: 12px; padding: 6px 10px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; border: none; }
 
     .decode-box { background: #0f172a; border: 1px solid #1e3a8a; border-radius: 8px; padding: 12px; margin-bottom: 14px; }
@@ -74,12 +72,11 @@
     </div>
     
     <div class="pills-container">
-      <div class="pill active" onclick="setCategory('ALL', this)">All Props</div>
+      <div class="pill active" onclick="setCategory('ALL', this)">All Volume</div>
       <div class="pill" onclick="setCategory('PASSING', this)">Passing</div>
       <div class="pill" onclick="setCategory('RUSHING', this)">Rushing</div>
       <div class="pill" onclick="setCategory('RECEIVING', this)">Receiving</div>
-      <div class="pill" onclick="setCategory('TOUCHDOWNS', this)">Touchdowns</div>
-      <div class="pill" onclick="setCategory('DERIVATIVES', this)">Quarters / Halves</div>
+      <div class="pill" onclick="setCategory('TOTALS', this)">Totals & Halves</div>
     </div>
   </div>
 
@@ -96,44 +93,41 @@
     <button style="background:none; border:none; color:var(--text-muted); font-size:11px; cursor:pointer;" onclick="clearLeans()">Clear Pad</button>
   </div>
   <div class="lean-grid" id="leanPad">
-    <div style="color:var(--text-muted); font-size:12px; padding:8px;">No plays pinned yet. Pin any game line, 1H total, or prop below.</div>
+    <div style="color:var(--text-muted); font-size:12px; padding:8px;">No plays pinned yet. Pin any total or player prop below.</div>
   </div>
 
-  <div class="section-title">Step 1 & 2: Full Game & Halftime Check (The Odds API)</div>
+  <div class="section-title">Step 1 & 2: Full Game & Halftime Totals (The Odds API)</div>
   <div class="table-container">
     <table>
       <thead>
         <tr>
           <th>Market</th>
-          <th>Side / Line</th>
+          <th>Selection</th>
           <th>FanDuel</th>
           <th>DraftKings</th>
-          <th>No-Vig Fair</th>
           <th>Action</th>
         </tr>
       </thead>
       <tbody id="gameLinesTable">
-        <tr><td colspan="6" style="color:var(--text-muted); text-align:center;">Select and sync a matchup above.</td></tr>
+        <tr><td colspan="5" style="color:var(--text-muted); text-align:center;">Select and sync a matchup above.</td></tr>
       </tbody>
     </table>
   </div>
 
-  <div class="section-title">Step 3 & 4: Deep Props & Derivatives (SportsGameOdds)</div>
+  <div class="section-title">Step 3 & 4: Offensive Player Volume & Derivatives</div>
   <div class="table-container">
     <table>
       <thead>
         <tr>
-          <th>Player / Market</th>
+          <th>Market / Player</th>
           <th>Line</th>
-          <th>Fair Odds</th>
           <th>FanDuel</th>
           <th>DraftKings</th>
-          <th>Consensus</th>
           <th>Action</th>
         </tr>
       </thead>
       <tbody id="propsTable">
-        <tr><td colspan="7" style="color:var(--text-muted); text-align:center;">Load a game to parse offensive props.</td></tr>
+        <tr><td colspan="5" style="color:var(--text-muted); text-align:center;">Load a game to parse offensive props.</td></tr>
       </tbody>
     </table>
   </div>
@@ -141,7 +135,7 @@
   <script>
     const PROXY_BASE = "https://sportsbook-decoder-proxy.rpdsr66.workers.dev";
     let pinnedLeans = [];
-    let currentRawProps = [];
+    let parsedPropsList = [];
     let activeCategory = 'ALL';
     let currentAnalysis = "";
 
@@ -177,29 +171,14 @@
       const away = selected.dataset.away;
       const home = selected.dataset.home;
 
-      document.getElementById('gameLinesTable').innerHTML = '<tr><td colspan="6" style="text-align:center;">Fetching live lines from The Odds API...</td></tr>';
-      document.getElementById('propsTable').innerHTML = '<tr><td colspan="7" style="text-align:center;">Parsing player props from SportsGameOdds...</td></tr>';
+      document.getElementById('gameLinesTable').innerHTML = '<tr><td colspan="5" style="text-align:center;">Fetching live totals from The Odds API...</td></tr>';
+      document.getElementById('propsTable').innerHTML = '<tr><td colspan="5" style="text-align:center;">Filtering offensive props...</td></tr>';
 
-      // 1. Fetch Game Lines & 1H from The Odds API
-      fetchGameLines(away, home);
-
-      // 2. Fetch Deep Props from SportsGameOdds
-      try {
-        const propRes = await fetch(`${PROXY_BASE}/api/props?league=NFL&eventID=${selected.value}`);
-        const propData = await propRes.json();
-        
-        if (propData.data && propData.data[0]) {
-          const evt = propData.data[0];
-          currentRawProps = evt.odds ? Object.entries(evt.odds).map(([k, v]) => ({ oddID: k, ...v })) : [];
-          renderPropsTable();
-          generateScriptDecode(away, home);
-        }
-      } catch (err) {
-        document.getElementById('propsTable').innerHTML = `<tr><td colspan="7" style="color:var(--red);">Props error: ${err.message}</td></tr>`;
-      }
+      fetchGameTotals(away, home);
+      fetchDeepProps(selected.value, away, home);
     }
 
-    async function fetchGameLines(away, home) {
+    async function fetchGameTotals(away, home) {
       const tbody = document.getElementById('gameLinesTable');
       try {
         const res = await fetch(`${PROXY_BASE}/api/game-odds?sport=americanfootball_nfl&bookmakers=fanduel,draftkings`);
@@ -208,54 +187,149 @@
         let targetGame = null;
         if (Array.isArray(games)) {
           targetGame = games.find(g => 
-            (g.home_team && g.home_team.includes(home)) || 
-            (g.away_team && g.away_team.includes(away))
-          ) || games[0];
+            (g.home_team && g.home_team.toLowerCase().includes(home.toLowerCase())) || 
+            (g.away_team && g.away_team.toLowerCase().includes(away.toLowerCase()))
+          );
         }
 
-        if (!targetGame || !targetGame.bookmakers) {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Lines currently locked or off the board.</td></tr>';
+        if (!targetGame || !targetGame.bookmakers || !targetGame.bookmakers.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Totals unposted for this matchup in The Odds API.</td></tr>';
           return;
         }
 
         tbody.innerHTML = '';
-        const fd = targetGame.bookmakers.find(b => b.key === 'fanduel');
-        const dk = targetGame.bookmakers.find(b => b.key === 'draftkings');
+        const fd = targetGame.bookmakers.find(b => b.key === 'fanduel') || targetGame.bookmakers[0];
+        const dk = targetGame.bookmakers.find(b => b.key === 'draftkings') || targetGame.bookmakers[1];
 
-        const marketsToParse = [
-          { key: 'spreads', label: 'SPREAD' },
-          { key: 'totals', label: 'TOTAL (Full Game)' },
+        const targetMarkets = [
+          { key: 'totals', label: 'FULL GAME TOTAL' },
           { key: 'totals_h1', label: '1ST HALF TOTAL' }
         ];
 
-        marketsToParse.forEach(m => {
+        let rowsAdded = 0;
+        targetMarkets.forEach(m => {
           const fdMarket = fd?.markets?.find(mk => mk.key === m.key);
           const dkMarket = dk?.markets?.find(mk => mk.key === m.key);
 
           if (fdMarket && fdMarket.outcomes) {
             fdMarket.outcomes.forEach(out => {
+              rowsAdded++;
               const dkOut = dkMarket?.outcomes?.find(o => o.name === out.name);
               const tr = document.createElement('tr');
-              const lineVal = out.point !== undefined ? (out.point > 0 && m.key === 'spreads' ? `+${out.point}` : out.point) : '';
               const fdPrice = out.price > 0 ? `+${out.price}` : out.price;
               const dkPrice = dkOut ? (dkOut.price > 0 ? `+${dkOut.price}` : dkOut.price) : '-';
 
               tr.innerHTML = `
                 <td><strong>${m.label}</strong></td>
-                <td>${out.name} ${lineVal}</td>
-                <td style="color:#38bdf8;">${fdPrice}</td>
+                <td>${out.name} ${out.point}</td>
+                <td style="color:var(--sky); font-weight:700;">${fdPrice}</td>
                 <td>${dkPrice}</td>
-                <td style="color:#94a3b8;">-105</td>
-                <td><button class="btn-pin" onclick="pinLean('${m.label}: ${out.name} ${lineVal}', '${lineVal}', '${fdPrice}')">+ Pin</button></td>
+                <td><button class="btn-pin" onclick="pinLean('${m.label}: ${out.name} ${out.point}', '${fdPrice}')">+ Pin</button></td>
               `;
               tbody.appendChild(tr);
             });
           }
         });
 
+        if (rowsAdded === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Totals waiting for gameday market posting.</td></tr>';
+        }
       } catch (e) {
-        tbody.innerHTML = `<tr><td colspan="6" style="color:var(--text-muted); text-align:center;">The Odds API lines ready on gameday posting.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted); text-align:center;">The Odds API lines ready on gameday posting.</td></tr>`;
       }
+    }
+
+    async function fetchDeepProps(eventID, away, home) {
+      const tbody = document.getElementById('propsTable');
+      try {
+        const res = await fetch(`${PROXY_BASE}/api/props?league=NFL&eventID=${eventID}`);
+        const propData = await res.json();
+
+        if (!propData.data || !propData.data[0]) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No prop data returned.</td></tr>';
+          return;
+        }
+
+        const evt = propData.data[0];
+        const players = evt.players || {};
+        const oddsObj = evt.odds || {};
+        parsedPropsList = [];
+
+        Object.entries(oddsObj).forEach(([oddKey, p]) => {
+          const rawKey = oddKey.toLowerCase();
+          
+          // STRICT FILTER: Discard annoying Moneylines and Spreads
+          if (rawKey.includes('ml-') || rawKey.includes('-sp-') || rawKey.includes('moneyline') || rawKey.includes('spread')) {
+            return;
+          }
+
+          let category = 'TOTALS';
+          let label = '';
+          const entity = p.statEntityID || '';
+
+          if (entity && players[entity]) {
+            const pl = players[entity];
+            const playerName = pl.name || `${pl.firstName || ''} ${pl.lastName || ''}`.trim();
+            const stat = (p.statID || rawKey).toLowerCase();
+            const side = p.sideID ? p.sideID.toUpperCase() : '';
+
+            if (stat.includes('pass')) category = 'PASSING';
+            else if (stat.includes('rush')) category = 'RUSHING';
+            else if (stat.includes('rec')) category = 'RECEIVING';
+
+            label = `${playerName} (${cleanStatName(stat)} ${side})`;
+          } else {
+            // Team derivatives (Halves and Quarters totals)
+            if (rawKey.includes('1h') || rawKey.includes('1q') || rawKey.includes('2h') || rawKey.includes('2q')) {
+              category = 'TOTALS';
+              label = translateDerivative(rawKey, away, home);
+            } else {
+              return; // Skip untranslated markets
+            }
+          }
+
+          const line = p.statValue || p.overUnder || (p.byBookmaker?.fanduel?.overUnder) || '-';
+          const fdOdds = p.byBookmaker?.fanduel?.odds || p.byBookmaker?.fanduel?.price || '-';
+          const dkOdds = p.byBookmaker?.draftkings?.odds || p.byBookmaker?.draftkings?.price || '-';
+
+          parsedPropsList.push({
+            category,
+            label,
+            line,
+            fdOdds,
+            dkOdds
+          });
+        });
+
+        renderPropsTable();
+        generateScriptDecode(away, home);
+
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:var(--text-muted); text-align:center;">Failed to parse offensive props: ${err.message}</td></tr>`;
+      }
+    }
+
+    function translateDerivative(key, away, home) {
+      return key
+        .replace(/points-away-1h-ou-over/i, `${away} 1H Total OVER`)
+        .replace(/points-away-1h-ou-under/i, `${away} 1H Total UNDER`)
+        .replace(/points-home-1h-ou-over/i, `${home} 1H Total OVER`)
+        .replace(/points-home-1h-ou-under/i, `${home} 1H Total UNDER`)
+        .replace(/points-all-1h-ou-over/i, `Game 1H Total OVER`)
+        .replace(/points-all-1h-ou-under/i, `Game 1H Total UNDER`)
+        .replace(/points-all-1q-ou-over/i, `Game 1Q Total OVER`)
+        .replace(/points-all-1q-ou-under/i, `Game 1Q Total UNDER`)
+        .replace(/-/g, ' ').toUpperCase();
+    }
+
+    function cleanStatName(stat) {
+      if (stat.includes('pass-yds') || stat.includes('passing-yards')) return 'Passing Yards';
+      if (stat.includes('pass-td') || stat.includes('passing-touchdowns')) return 'Passing TDs';
+      if (stat.includes('rush-yds') || stat.includes('rushing-yards')) return 'Rushing Yards';
+      if (stat.includes('rush-att') || stat.includes('rushing-attempts')) return 'Rush Attempts';
+      if (stat.includes('rec-yds') || stat.includes('receiving-yards')) return 'Receiving Yards';
+      if (stat.includes('receptions')) return 'Receptions';
+      return stat.replace(/-/g, ' ').toUpperCase();
     }
 
     function setCategory(cat, el) {
@@ -269,56 +343,27 @@
       const tbody = document.getElementById('propsTable');
       tbody.innerHTML = '';
 
-      const filtered = currentRawProps.filter(p => {
-        const id = (p.oddID || '').toLowerCase();
-        const entity = (p.statEntityID || '').toLowerCase();
-        const isPlayer = entity !== 'home' && entity !== 'away' && entity !== 'all' && entity !== '';
-
-        if (activeCategory === 'DERIVATIVES') return !isPlayer && (id.includes('1h') || id.includes('1q') || id.includes('2q'));
-        if (!isPlayer && activeCategory !== 'ALL') return false;
-
-        if (activeCategory === 'PASSING') return id.includes('passing') || id.includes('pass_');
-        if (activeCategory === 'RUSHING') return id.includes('rushing') || id.includes('rush_');
-        if (activeCategory === 'RECEIVING') return id.includes('receiving') || id.includes('rec_') || id.includes('reception');
-        if (activeCategory === 'TOUCHDOWNS') return id.includes('touchdown') || id.includes('td');
-        return true;
+      const filtered = parsedPropsList.filter(item => {
+        if (activeCategory === 'ALL') return true;
+        return item.category === activeCategory;
       });
 
       if (!filtered.length) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No props posted in this category yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No open lines currently listed under this category.</td></tr>';
         return;
       }
 
-      filtered.slice(0, 45).forEach(p => {
+      filtered.forEach(p => {
         const tr = document.createElement('tr');
-        const fdData = p.byBookmaker?.fanduel || {};
-        const dkData = p.byBookmaker?.draftkings || {};
-        const fdOdds = fdData.odds || fdData.price || '-';
-        const dkOdds = dkData.odds || dkData.price || '-';
-        const line = p.statValue || p.overUnder || '-';
-        const label = formatPropLabel(p);
-
         tr.innerHTML = `
-          <td><strong>${label}</strong></td>
-          <td>${line}</td>
-          <td style="color:#94a3b8;">${p.fairOdds || '-'}</td>
-          <td style="color:#38bdf8;">${fdOdds}</td>
-          <td>${dkOdds}</td>
-          <td class="edge-pos">${p.fairOdds ? '+EV Value' : 'Fair'}</td>
-          <td><button class="btn-pin" onclick="pinLean('${label}', '${line}', '${fdOdds}')">+ Pin</button></td>
+          <td><strong>${p.label}</strong></td>
+          <td>${p.line}</td>
+          <td style="color:var(--sky); font-weight:700;">${p.fdOdds}</td>
+          <td>${p.dkOdds}</td>
+          <td><button class="btn-pin" onclick="pinLean('${p.label} ${p.line !== '-' ? p.line : ''}', '${p.fdOdds}')">+ Pin</button></td>
         `;
         tbody.appendChild(tr);
       });
-    }
-
-    function formatPropLabel(p) {
-      if (p.statEntityID && p.statEntityID !== 'home' && p.statEntityID !== 'away' && p.statEntityID !== 'all') {
-        const player = p.statEntityID.replace(/_/g, ' ').replace(/\d+/g, '').trim();
-        const stat = (p.statID || p.oddID || '').replace(/_/g, ' ').toUpperCase();
-        const side = p.sideID ? p.sideID.toUpperCase() : '';
-        return `${player} (${stat} ${side})`;
-      }
-      return (p.oddID || '').replace(/-/g, ' ').replace(/_/g, ' ').toUpperCase();
     }
 
     function generateScriptDecode(away, home) {
@@ -326,7 +371,7 @@
       const decodeTxt = document.getElementById('decodeText');
       decodeSec.style.display = 'block';
 
-      currentAnalysis = `${away} at ${home}. Sportsbook lines indicate a tight script with low derivative pace in the first half. Focus leans toward running back rushing attempts and under derivative half totals.`;
+      currentAnalysis = `${away} at ${home}. Books project a conservative, run-heavy pace through early possessions. Key edges reside in running back touch volume and lower first-half derivatives.`;
       decodeTxt.innerText = currentAnalysis;
     }
 
@@ -339,15 +384,19 @@
       window.speechSynthesis.speak(utterance);
     }
 
-    function pinLean(title, line, odds) {
-      pinnedLeans.push({ title, line, odds, time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) });
+    function pinLean(title, odds) {
+      pinnedLeans.push({ 
+        title, 
+        odds: odds !== '-' ? odds : '-110',
+        time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) 
+      });
       renderLeanPad();
     }
 
     function renderLeanPad() {
       const pad = document.getElementById('leanPad');
       if (!pinnedLeans.length) {
-        pad.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:8px;">No plays pinned yet. Pin any game line, 1H total, or prop below.</div>';
+        pad.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:8px;">No plays pinned yet. Pin any total or player prop below.</div>';
         return;
       }
 
@@ -359,8 +408,8 @@
           </div>
           <div class="lean-market">${l.title}</div>
           <div class="lean-metrics">
-            <span>Odds: <strong style="color:#38bdf8;">${l.odds}</strong></span>
-            <span style="color:var(--green);">Straight Single</span>
+            <span>FanDuel Price: <strong style="color:var(--sky);">${l.odds}</strong></span>
+            <span style="color:var(--green); font-weight:700;">Straight Single</span>
           </div>
         </div>
       `).join('');
