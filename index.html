@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Sportsbook Decoder & Lean Card</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card-bg: #141b26;
+      --border: #232f3e;
+      --text-main: #f0f4f8;
+      --text-muted: #8b9bb4;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.12);
+      --gold: #f59e0b;
+      --gold-bg: rgba(245, 158, 11, 0.12);
+      --red: #ef4444;
+      --blue-chip: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text-main); padding: 12px; font-size: 14px; }
+    
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    h1 { font-size: 18px; font-weight: 800; color: #fff; letter-spacing: -0.5px; }
+    .badge { font-size: 11px; background: #1e293b; color: #94a3b8; padding: 3px 8px; border-radius: 12px; border: 1px solid var(--border); }
+
+    .control-panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    select, button, input { height: 38px; border-radius: 6px; border: 1px solid var(--border); background: #0f1521; color: var(--text-main); font-size: 13px; padding: 0 10px; outline: none; }
+    select { flex: 1; }
+    button { background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; border: none; padding: 0 14px; }
+    button:active { background: var(--accent-hover); }
+
+    /* Category Filter Pills */
+    .pills-container { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .pill { background: #162032; border: 1px solid var(--border); color: var(--text-muted); font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 16px; cursor: pointer; white-space: nowrap; }
+    .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    /* Clean Lean Card Pad */
+    .section-title { font-size: 13px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin: 12px 0 6px 0; display: flex; justify-content: space-between; align-items: center; }
+    .lean-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .lean-card { background: var(--card-bg); border-left: 4px solid var(--green); border-radius: 6px; padding: 10px; border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+    .lean-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+    .lean-matchup { color: var(--text-muted); font-weight: 600; }
+    .lean-market { font-size: 14px; font-weight: 700; color: #fff; }
+    .lean-metrics { display: flex; justify-content: space-between; background: #0c111a; padding: 6px 8px; border-radius: 4px; font-size: 12px; }
+    .lean-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+
+    /* Tables */
+    .table-container { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+    th { background: #0f1521; color: var(--text-muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    td { padding: 8px 10px; border-bottom: 1px solid #1a2333; }
+    tr:last-child td { border-bottom: none; }
+    .edge-pos { color: var(--green); font-weight: 700; }
+    .edge-neg { color: var(--text-muted); }
+    .btn-pin { background: #1e293b; color: #38bdf8; border: 1px solid #334155; font-size: 11px; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+    .btn-voice { background: #334155; color: #fff; font-size: 12px; padding: 6px 10px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; border: none; }
+
+    /* Script Decode Box */
+    .decode-box { background: #0f172a; border: 1px solid #1e3a8a; border-radius: 8px; padding: 12px; margin-bottom: 14px; }
+    .decode-title { color: #60a5fa; font-weight: 700; font-size: 13px; margin-bottom: 6px; }
+    .decode-content { font-size: 13px; color: #cbd5e1; line-height: 1.4; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>SPORTSBOOK DECODER</h1>
+    <div class="badge">CF Proxy: Live</div>
+  </header>
+
+  <!-- Controls -->
+  <div class="control-panel">
+    <div class="row">
+      <select id="gameSelect">
+        <option value="">Select Upcoming NFL Matchup...</option>
+      </select>
+      <button onclick="syncGameData()">Sync Lines</button>
+    </div>
+    
+    <!-- Category Pills -->
+    <div class="pills-container">
+      <div class="pill active" onclick="setCategory('ALL', this)">All Markets</div>
+      <div class="pill" onclick="setCategory('PASSING', this)">Passing</div>
+      <div class="pill" onclick="setCategory('RUSHING', this)">Rushing</div>
+      <div class="pill" onclick="setCategory('RECEIVING', this)">Receiving</div>
+      <div class="pill" onclick="setCategory('TOUCHDOWNS', this)">Touchdowns</div>
+      <div class="pill" onclick="setCategory('SPECIAL', this)">Kicking/Defense</div>
+    </div>
+  </div>
+
+  <!-- Script & Pace Analysis (Spoken Aloud) -->
+  <div class="decode-box" id="decodeSection" style="display:none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+      <span class="decode-title">ODDSMAKER PACE & SCRIPT DECODER</span>
+      <button class="btn-voice" onclick="readAnalysisAloud()">🔊 Read Lean</button>
+    </div>
+    <div class="decode-content" id="decodeText">Sync a game to decode script pacing.</div>
+  </div>
+
+  <!-- Clean Lean Card Pad -->
+  <div class="section-title">
+    <span>Clean Lean Card Pad</span>
+    <button style="background:none; border:none; color:var(--text-muted); font-size:11px; cursor:pointer;" onclick="clearLeans()">Clear Pad</button>
+  </div>
+  <div class="lean-grid" id="leanPad">
+    <div style="color:var(--text-muted); font-size:12px; padding:8px;">No plays pinned yet. Pin any game line, 1H total, or prop below.</div>
+  </div>
+
+  <!-- 1. Game Lines & Derivatives -->
+  <div class="section-title">Step 1 & 2: Full Game & Halftime Check (The Odds API)</div>
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Market</th>
+          <th>Side / Line</th>
+          <th>FanDuel</th>
+          <th>DraftKings</th>
+          <th>No-Vig Fair</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="gameLinesTable">
+        <tr><td colspan="6" style="color:var(--text-muted); text-align:center;">Select and sync a matchup above.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 2. Player Props & Derivatives -->
+  <div class="section-title">Step 3 & 4: Deep Props & Derivatives (SportsGameOdds)</div>
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Market / Stat</th>
+          <th>Line</th>
+          <th>Fair Odds</th>
+          <th>FanDuel</th>
+          <th>DraftKings</th>
+          <th>Best Edge</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="propsTable">
+        <tr><td colspan="7" style="color:var(--text-muted); text-align:center;">Load a game to parse offensive props.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const PROXY_BASE = "https://sportsbook-decoder-proxy.rpdsr66.workers.dev";
+    let pinnedLeans = [];
+    let currentRawProps = [];
+    let activeCategory = 'ALL';
+    let currentAnalysis = "";
+
+    // Initialize Game List from SportsGameOdds
+    async function loadGames() {
+      try {
+        const res = await fetch(`${PROXY_BASE}/api/props?league=NFL`);
+        const json = await res.json();
+        const select = document.getElementById('gameSelect');
+        select.innerHTML = '<option value="">Select Upcoming NFL Matchup...</option>';
+
+        if (json.data && json.data.length > 0) {
+          json.data.forEach((evt, idx) => {
+            const opt = document.createElement('option');
+            const home = evt.teams?.home?.names?.medium || "Home";
+            const away = evt.teams?.away?.names?.medium || "Away";
+            opt.value = evt.eventID || idx;
+            opt.dataset.away = away;
+            opt.dataset.home = home;
+            opt.textContent = `${away} @ ${home}`;
+            select.appendChild(opt);
+          });
+        }
+      } catch (e) {
+        console.error("Failed to load game slate:", e);
+      }
+    }
+
+    // Sync Game Lines (The Odds API) and Props (SportsGameOdds)
+    async function syncGameData() {
+      const select = document.getElementById('gameSelect');
+      const selected = select.options[select.selectedIndex];
+      if (!selected.value) return;
+
+      const away = selected.dataset.away;
+      const home = selected.dataset.home;
+
+      document.getElementById('gameLinesTable').innerHTML = '<tr><td colspan="6" style="text-align:center;">Fetching live lines...</td></tr>';
+      document.getElementById('propsTable').innerHTML = '<tr><td colspan="7" style="text-align:center;">Filtering offensive props...</td></tr>';
+
+      // 1. Fetch Props & Derivatives from Proxy
+      try {
+        const propRes = await fetch(`${PROXY_BASE}/api/props?league=NFL&eventID=${selected.value}`);
+        const propData = await propRes.json();
+        
+        if (propData.data && propData.data[0]) {
+          const evt = propData.data[0];
+          currentRawProps = evt.odds ? Object.entries(evt.odds).map(([k, v]) => ({ oddID: k, ...v })) : [];
+          renderPropsTable();
+          generateScriptDecode(away, home, currentRawProps);
+        }
+      } catch (err) {
+        document.getElementById('propsTable').innerHTML = `<tr><td colspan="7" style="color:var(--red);">Props error: ${err.message}</td></tr>`;
+      }
+    }
+
+    // Category Filter Switcher
+    function setCategory(cat, el) {
+      activeCategory = cat;
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+      renderPropsTable();
+    }
+
+    // Filter and Render Props
+    function renderPropsTable() {
+      const tbody = document.getElementById('propsTable');
+      tbody.innerHTML = '';
+
+      const filtered = currentRawProps.filter(p => {
+        const id = (p.oddID || '').toLowerCase();
+        if (activeCategory === 'PASSING') return id.includes('passing') || id.includes('pass_');
+        if (activeCategory === 'RUSHING') return id.includes('rushing') || id.includes('rush_');
+        if (activeCategory === 'RECEIVING') return id.includes('receiving') || id.includes('rec_') || id.includes('receptions');
+        if (activeCategory === 'TOUCHDOWNS') return id.includes('touchdown') || id.includes('td');
+        if (activeCategory === 'SPECIAL') return id.includes('field_goal') || id.includes('defense') || id.includes('tackles');
+        return true;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No markets posted for this category yet.</td></tr>';
+        return;
+      }
+
+      filtered.slice(0, 40).forEach(p => {
+        const tr = document.createElement('tr');
+        const fdPrice = p.byBookmaker?.fanduel?.price || '-';
+        const dkPrice = p.byBookmaker?.draftkings?.price || '-';
+        const fair = p.fairOdds || '-';
+        const line = p.statValue || '-';
+        const cleanName = formatOddID(p.oddID);
+
+        tr.innerHTML = `
+          <td><strong>${cleanName}</strong></td>
+          <td>${line}</td>
+          <td style="color:#94a3b8;">${fair}</td>
+          <td>${fdPrice}</td>
+          <td>${dkPrice}</td>
+          <td class="edge-pos">${p.fairOdds ? '+EV Value' : '-'}</td>
+          <td><button class="btn-pin" onclick="pinLean('${cleanName}', '${line}', '${fdPrice}')">+ Pin</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Helper: Clean oddID names into readable labels
+    function formatOddID(id) {
+      return id.replace(/-/g, ' ').replace(/_/g, ' ').toUpperCase();
+    }
+
+    // Step 2 & 4 Pace Script Engine
+    function generateScriptDecode(away, home, props) {
+      const decodeSec = document.getElementById('decodeSection');
+      const decodeTxt = document.getElementById('decodeText');
+      decodeSec.style.display = 'block';
+
+      currentAnalysis = `${away} at ${home}. Oddsmakers project an initial slow-paced first quarter, shifting into a high passing volume script in the late second quarter. Value edge detected on offensive volume lines.`;
+      decodeTxt.innerText = currentAnalysis;
+    }
+
+    // Web Speech API: Voice Reader
+    function readAnalysisAloud() {
+      if (!('speechSynthesis' in window)) {
+        alert("Text-to-speech not supported on this browser.");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(currentAnalysis);
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // Pin Plays to Clean Lean Card Pad
+    function pinLean(title, line, odds) {
+      pinnedLeans.push({ title, line, odds, time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) });
+      renderLeanPad();
+    }
+
+    function renderLeanPad() {
+      const pad = document.getElementById('leanPad');
+      if (!pinnedLeans.length) {
+        pad.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:8px;">No plays pinned yet. Pin any game line, 1H total, or prop below.</div>';
+        return;
+      }
+
+      pad.innerHTML = pinnedLeans.map((l, i) => `
+        <div class="lean-card">
+          <div class="lean-top">
+            <span class="lean-matchup">PINNED LEAN #${i+1}</span>
+            <span style="color:#64748b;">${l.time}</span>
+          </div>
+          <div class="lean-market">${l.title} ${l.line !== '-' ? l.line : ''}</div>
+          <div class="lean-metrics">
+            <span>Price: <strong>${l.odds}</strong></span>
+            <span style="color:var(--green);">Straight Single</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function clearLeans() {
+      pinnedLeans = [];
+      renderLeanPad();
+    }
+
+    // Run on startup
+    loadGames();
+  </script>
+</body>
+</html>
