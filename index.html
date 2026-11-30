@@ -268,11 +268,11 @@
   const gTotalLine = Number(customTotal) || 41.5;
       let h1Total = 17.5;
       
-      if (gOver && gOver.line !== '-') {
-        h1Total = parseFloat(gOver.line);
-      } else if (aOver && hOver && aOver.line !== '-' && hOver.line !== '-') {
-        h1Total = parseFloat(aOver.line) + parseFloat(hOver.line);
-      }
+      if (game1HOver && game1HOver.line !== '-') {
+    h1Total = parseFloat(game1HOver.line);
+  } else if (away1HOver && home1HOver && away1HOver.line !== '-' && home1HOver.line !== '-') {
+    h1Total = parseFloat(away1HOver.line) + parseFloat(home1HOver.line);
+  }
 
       const ratio = ((h1Total / gTotalLine) * 100).toFixed(1);
       let paceLean = "BALANCED";
