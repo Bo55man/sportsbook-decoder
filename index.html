@@ -322,9 +322,18 @@
       window.speechSynthesis.cancel();
       
       const utter = new SpeechSynthesisUtterance(currentSpeechText);
-      utter.rate = 0.95;
-      utter.pitch = 1.0;
-      utter.volume = 1.0;
+    utter.rate = 0.95;
+    utter.pitch = 0.82;
+    utter.volume = 1.0;
+
+    // Pick a natural, lower-frequency English voice
+    const voices = window.speechSynthesis.getVoices();
+    const naturalVoice = voices.find(v => 
+      v.lang.startsWith('en') && 
+      (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Male') || v.name.includes('David') || v.name.includes('Guy'))
+    ) || voices.find(v => v.lang.startsWith('en'));
+
+    if (naturalVoice) utter.voice = naturalVoice;
       
       // Ensure mobile audio channel wakes up
       window.speechSynthesis.speak(utter);
