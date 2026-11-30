@@ -154,25 +154,27 @@
     let currentSpeechText = "";
 
     // Pre-populate NFL matchups
-    async function loadGames() {
-      try {
-        const res = await fetch(`${PROXY_BASE}/api/props?league=NFL`);
-        const json = await res.json();
-        const select = document.getElementById('gameSelect');
-        select.innerHTML = '<option value="">Select Upcoming NFL Matchup...</option>';
+   async function loadGames() {
+  try {
+    const res = await fetch(`${PROXY_BASE}/api/slate`);
+    const json = await res.json();
+    const select = document.getElementById('gameSelect');
+    select.innerHTML = '<option value="">Select Upcoming NFL Matchup...</option>';
 
-        if (json.data && json.data.length > 0) {
-          json.data.forEach((evt) => {
-            const opt = document.createElement('option');
-            const home = evt.teams?.home?.names?.medium || "Home";
-            const away = evt.teams?.away?.names?.medium || "Away";
-            opt.value = evt.eventID;
-            opt.dataset.away = away;
-            opt.dataset.home = home;
-            opt.textContent = `${away} @ ${home}`;
-            select.appendChild(opt);
-          });
-        }
+    if (json.games && json.games.length > 0) {
+      json.games.forEach((game) => {
+        const opt = document.createElement('option');
+        const home = game.home_team;
+        const away = game.away_team;
+        opt.value = game.id;
+        opt.dataset.away = away;
+        opt.dataset.home = home;
+        opt.dataset.game = JSON.stringify(game);
+        opt.textContent = `${away} @ ${home}`;
+        select.appendChild(opt);
+      });
+    }
+  }
       } catch (e) {
         console.error("Game load error:", e);
       }
