@@ -308,8 +308,8 @@
       `;
 
       // Auto-populate 1st clean lean on Lean Card Pad
-      if (aUnder) {
-        pinLean(`${away} 1H Total UNDER ${aUnder.line}`, aUnder.odds);
+      if (away1HUnder && away1HUnder.line !== '-') {
+      pinLean(`${away} 1H Total UNDER ${away1HUnder.line}`, away1HUnder.odds);
       }
     }
 
