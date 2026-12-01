@@ -222,8 +222,41 @@
 
     const fdAwaySpread = fdSpreads?.outcomes?.find(o => o.name === away);
     const dkAwaySpread = dkSpreads?.outcomes?.find(o => o.name === away);
+// Populate Step 1 & 2 Table (Game Lines)
+    const glTable = document.getElementById('gameLinesTable');
+    if (glTable) {
+      const fdSpreadDisplay = fdAwaySpread ? `${fdAwaySpread.point > 0 ? '+' : ''}${fdAwaySpread.point} (${fdAwaySpread.price > 0 ? '+' : ''}${fdAwaySpread.price})` : '-';
+      const dkSpreadDisplay = dkAwaySpread ? `${dkAwaySpread.point > 0 ? '+' : ''}${dkAwaySpread.point} (${dkAwaySpread.price > 0 ? '+' : ''}${dkAwaySpread.price})` : '-';
+      
+      const fdTotalDisplay = fdOver ? `O ${fdOver.point} (${fdOver.price > 0 ? '+' : ''}${fdOver.price})` : '-';
+      const dkTotalDisplay = dkOver ? `O ${dkOver.point} (${dkOver.price > 0 ? '+' : ''}${dkOver.price})` : '-';
 
-    // Step 3 & 4 Derivatives: Synthesize standard NFL 1H splits (approx. 50% - 0.5 to 1 pt)
+     glTable.innerHTML = `
+        <tr>
+          <td><strong>${away} Spread</strong></td>
+          <td>${fdAwaySpread ? (fdAwaySpread.point > 0 ? '+' : '') + fdAwaySpread.point : '-'}</td>
+          <td>${fdSpreadDisplay}</td>
+          <td>${dkSpreadDisplay}</td>
+          <td><button class="btn-pin" id="pinAwaySpread">Pin</button></td>
+        </tr>
+        <tr>
+          <td><strong>Game Total</strong></td>
+          <td>${gTotalLine}</td>
+          <td>${fdTotalDisplay}</td>
+          <td>${dkTotalDisplay}</td>
+          <td><button class="btn-pin" id="pinGameTotal">Pin</button></td>
+        </tr>
+      `;
+
+      const btnSpread = document.getElementById('pinAwaySpread');
+      if (btnSpread) {
+        btnSpread.onclick = () => pinLean(`${away} Spread ${fdAwaySpread?.point || ''}`, `${fdAwaySpread?.price || '-110'}`);
+      }
+      const btnTotal = document.getElementById('pinGameTotal');
+      if (btnTotal) {
+        btnTotal.onclick = () => pinLean(`Game Total Over ${gTotalLine}`, `${fdOver?.price || '-110'}`);
+      }
+    }    // Step 3 & 4 Derivatives: Synthesize standard NFL 1H splits (approx. 50% - 0.5 to 1 pt)
     const h1Line = +(gTotalLine * 0.5 - 0.5).toFixed(1);
     const a1H = +(gTotalLine * 0.24).toFixed(1);
     const h1H = +(gTotalLine * 0.26).toFixed(1);
