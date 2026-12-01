@@ -163,7 +163,8 @@
 
     if (json.games && json.games.length > 0) {
       json.games.forEach((game) => {
-        const opt = document.createElement('option');
+      if (new Date(game.commence_time) < new Date()) return;
+      const opt = document.createElement('option');
         const home = game.home_team;
         const away = game.away_team;
         opt.value = game.id;
