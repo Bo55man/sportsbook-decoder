@@ -185,8 +185,9 @@
         select.appendChild(opt);
       });
     }
-      } catch (e) {
-        console.error("Game load error:", e);
+     } catch (e) {
+  alert("DIAGNOSTIC CATCH: " + e.message);
+  console.error("Game load error:", e);
       }
     }
 
