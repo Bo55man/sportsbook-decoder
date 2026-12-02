@@ -154,10 +154,20 @@
     let currentSpeechText = "";
 
     // Pre-populate NFL matchups
-   async function loadGames() {
+  async function loadGames() {
+  alert("DIAGNOSTIC 1: Script parsed and loadGames started!");
   try {
     const res = await fetch(`${PROXY_BASE}/api/slate`);
     const json = await res.json();
+    
+    if (json.error) {
+      alert("DIAGNOSTIC 2 (Worker Issue): " + json.error);
+    } else if (Array.isArray(json.games)) {
+      alert("DIAGNOSTIC 2 (Success): Worker returned " + json.games.length + " games.");
+    } else {
+      alert("DIAGNOSTIC 2 (Data Shape): Received JSON with keys: " + Object.keys(json).join(", "));
+    }
+
     const select = document.getElementById('gameSelect');
     select.innerHTML = '<option value="">Select Upcoming NFL Matchup...</option>';
 
