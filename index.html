@@ -331,8 +331,8 @@
       document.getElementById('valRatio').innerText = `${ratio}%`;
       document.getElementById('valPace').innerText = paceLean;
 
-      let awayTeamTotalNote = (away1HUnder && away1HUnder.line !== '-') ? `${away} 1H team total is set at ${away1HUnder.line} with the under priced at ${away1HUnder.odds}. ` : "";
-let homeTeamTotalNote = (home1HUnder && home1HUnder.line !== '-') ? `${home} 1H total is sitting at ${home1HUnder.line}. ` : "";
+     let awayTeamTotalNote = (away1Hunder && away1Hunder.line !== '-') ? `${away} first half team total is set at ${away1Hunder.line} with the under priced at ${away1Hunder.odds}. ` : "";
+let homeTeamTotalNote = (home1Hunder && home1Hunder.line !== '-') ? `${home} first half total is set at ${home1Hunder.line}. ` : "";
 
       // Synthesized Narrative to be Spoken
       currentSpeechText = `${away} at ${home}. ${paceSummary} ${awayTeamTotalNote} ${homeTeamTotalNote} Mathematical lean favors straight single exposure on the First Half Under.`;
@@ -365,13 +365,20 @@ if (away1HUnder && away1HUnder.line !== '-') {
     utter.volume = 1.0;
 
     // Pick a natural, lower-frequency English voice
-    const voices = window.speechSynthesis.getVoices();
-    const naturalVoice = voices.find(v => 
-      v.lang.startsWith('en') && 
-      (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Male') || v.name.includes('David') || v.name.includes('Guy'))
-    ) || voices.find(v => v.lang.startsWith('en'));
+   const voices = window.speechSynthesis.getVoices();
+const maleVoice = voices.find(v => 
+  v.lang.startsWith('en') && 
+  (v.name.toLowerCase().includes('male') ||
+   v.name.includes('David') ||
+   v.name.includes('Guy') ||
+   v.name.includes('en-us-x-sfg-male') ||
+   v.name.includes('en-US-Standard-B') ||
+   v.name.includes('en-US-Standard-D'))
+) || voices.find(v => v.lang.startsWith('en'));
 
-    if (naturalVoice) utter.voice = naturalVoice;
+if (maleVoice) utter.voice = maleVoice;
+utter.pitch = 0.80;
+utter.rate = 0.95;
       
       // Ensure mobile audio channel wakes up
       window.speechSynthesis.speak(utter);
