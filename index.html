@@ -163,7 +163,7 @@
 
     if (json.games && json.games.length > 0) {
       json.games.forEach((game) => {
-      if (new Date(game.commence_time) < new Date()) return;
+     // if (game.commence_time && new Date(game.commence_time).getTime() < Date.now()) return;
       const opt = document.createElement('option');
         const home = game.home_team;
         const away = game.away_team;
