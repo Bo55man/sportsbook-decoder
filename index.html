@@ -331,8 +331,8 @@
       document.getElementById('valRatio').innerText = `${ratio}%`;
       document.getElementById('valPace').innerText = paceLean;
 
-     let awayTeamTotalNote = (away1Hunder && away1Hunder.line !== '-') ? `${away} first half team total is set at ${away1Hunder.line} with the under priced at ${away1Hunder.odds}. ` : "";
-let homeTeamTotalNote = (home1Hunder && home1Hunder.line !== '-') ? `${home} first half total is set at ${home1Hunder.line}. ` : "";
+     let awayTeamTotalNote = (away1HUnder && away1HUnder.line !== '-') ? `${away} first half team total is set at ${away1HUnder.line} with the under priced at ${away1HUnder.odds}. ` : "";
+let homeTeamTotalNote = (home1HUnder && home1HUnder.line !== '-') ? `${home} first half total is set at ${home1HUnder.line}. ` : "";
 
       // Synthesized Narrative to be Spoken
       currentSpeechText = `${away} at ${home}. ${paceSummary} ${awayTeamTotalNote} ${homeTeamTotalNote} Mathematical lean favors straight single exposure on the First Half Under.`;
