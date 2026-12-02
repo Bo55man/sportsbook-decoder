@@ -352,38 +352,38 @@ if (away1HUnder && away1HUnder.line !== '-') {
     }
 
     // Android-Friendly Voice Engine
-    function speakNarrative() {
-      if (!('speechSynthesis' in window)) {
-        alert("Text-to-speech is not supported on this browser.");
-        return;
-      }
-      window.speechSynthesis.cancel();
-      
-      const utter = new SpeechSynthesisUtterance(currentSpeechText);
-    utter.rate = 0.95;
-    utter.pitch = 0.82;
-    utter.volume = 1.0;
-
-    // Pick a natural, lower-frequency English voice
-   const voices = window.speechSynthesis.getVoices();
-const maleVoice = voices.find(v => 
-  v.lang.startsWith('en') && 
-  (v.name.toLowerCase().includes('male') ||
-   v.name.includes('David') ||
-   v.name.includes('Guy') ||
-   v.name.includes('en-us-x-sfg-male') ||
-   v.name.includes('en-US-Standard-B') ||
-   v.name.includes('en-US-Standard-D'))
-) || voices.find(v => v.lang.startsWith('en'));
-
-if (maleVoice) utter.voice = maleVoice;
-utter.pitch = 0.80;
-utter.rate = 0.95;
-      
-      // Ensure mobile audio channel wakes up
-      window.speechSynthesis.speak(utter);
+  function speakNarrative() {
+    if (!('speechSynthesis' in window)) {
+      alert("Text-to-speech is not supported on this browser.");
+      return;
     }
 
+    window.speechSynthesis.cancel();
+
+    const utter = new SpeechSynthesisUtterance(currentSpeechText);
+    utter.rate = 0.92;
+    utter.pitch = 0.75; // Lower pitch drops the tone significantly into a baritone range
+    utter.volume = 1.0;
+
+    const voices = window.speechSynthesis.getVoices();
+
+    // Priority filter targeting Android / Chrome male speech engines
+    const maleVoice = voices.find(v => 
+      v.lang.startsWith('en') && 
+      (v.name.toLowerCase().includes('male') || 
+       v.name.includes('David') || 
+       v.name.includes('Guy') ||
+       v.name.toLowerCase().includes('baritone') ||
+       v.name.includes('en-us-x-sfg-male') ||
+       v.name.includes('en-US-Standard-B') ||
+       v.name.includes('en-US-Standard-D') ||
+       v.name.includes('en-us-x-tpd-local'))
+    ) || voices.find(v => v.lang.startsWith('en') && !v.name.toLowerCase().includes('female') && !v.name.toLowerCase().includes('zira'));
+
+    if (maleVoice) utter.voice = maleVoice;
+
+    window.speechSynthesis.speak(utter);
+  }
     function pinLean(title, odds) {
       // Prevent duplicates
       if (pinnedLeans.some(l => l.title === title)) return;
