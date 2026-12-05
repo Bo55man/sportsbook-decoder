@@ -51,12 +51,24 @@
     .lean-metrics { display: flex; justify-content: space-between; background: #0c111a; padding: 6px 8px; border-radius: 4px; font-size: 12px; }
 
     /* Tables */
-    .table-container { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; margin-bottom: 14px; }
-    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
-    th { background: #0f1521; color: var(--text-muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-    td { padding: 9px 10px; border-bottom: 1px solid #1a2333; white-space: nowrap; }
+    .table-container { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; width: 100%; overflow-x: hidden; margin-bottom: 14px; }
+    table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; font-size: 12px; }
+    th { background: #0f1521; color: var(--text-muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: normal; }
+    td { padding: 9px 10px; border-bottom: 1px solid #1a2333; white-space: normal; word-break: break-word; }
     tr:last-child td { border-bottom: none; }
     .btn-pin { background: #1e293b; color: var(--sky); border: 1px solid #334155; font-size: 11px; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+
+    /* Compact Mobile Layout for Step 1 & 2 Table */
+    .step12-table th { font-size: 10px; padding: 6px 3px; line-height: 1.15; }
+    .step12-table td { font-size: 10.5px; padding: 6px 3px; vertical-align: middle; }
+    .step12-table .col-market { width: 28%; text-align: left; }
+    .step12-table .col-num { width: 12.6%; text-align: right; }
+    .step12-table .col-pin { width: 9%; text-align: center; }
+    .step12-table td.num-cell { text-align: right; font-variant-numeric: tabular-nums; }
+    .step12-table .market-stack { display: flex; flex-direction: column; gap: 2px; line-height: 1.2; }
+    .step12-table .market-name { font-weight: 700; color: #fff; font-size: 10.5px; }
+    .step12-table .market-odds { color: var(--text-muted); font-size: 10px; }
+    .btn-pin-compact { background: #1e293b; color: var(--sky); border: 1px solid #334155; font-size: 12px; font-weight: 700; padding: 2px 6px; min-width: 24px; height: 24px; line-height: 1; border-radius: 4px; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -113,16 +125,16 @@
   <!-- Step 1 & 2: Totals and Pace Structure -->
   <div class="section-title">Step 1 & 2: Pace, Halves & Game Lines</div>
   <div class="table-container">
-    <table>
+    <table class="step12-table">
       <thead>
         <tr>
-          <th>Market / Line</th>
-          <th>Implied Prob</th>
-          <th>Model Prob</th>
-          <th>Edge %</th>
-          <th>EV / $100</th>
-          <th>¼ Kelly %</th>
-          <th style="text-align:center;">Action</th>
+          <th class="col-market">Market</th>
+          <th class="col-num">Imp%</th>
+          <th class="col-num">Model%</th>
+          <th class="col-num">Edge</th>
+          <th class="col-num">EV</th>
+          <th class="col-num">¼ Kelly</th>
+          <th class="col-pin">Pin</th>
         </tr>
       </thead>
       <tbody id="gameLinesTable">
@@ -278,21 +290,48 @@
           const awaySpreadObj = bkSpreads?.outcomes?.find(o => o.name === away);
           const homeSpreadObj = bkSpreads?.outcomes?.find(o => o.name === home);
 
-          // Math functions for Gridiron calculations
-          const toImplied = (price) => {
+          // Auto-detecting odds parser: supports Decimal (1.01 - 15.0) and American (abs >= 100)
+          const parseOdds = (price) => {
             const p = parseFloat(price);
-            if (isNaN(p) || p === 0) return 0.50;
-            return p > 0 ? (100 / (p + 100)) : (Math.abs(p) / (Math.abs(p) + 100));
+            if (isNaN(p) || p === 0) return null;
+
+            let decimalOdds;
+            let americanDisplay;
+
+            if (p >= 1.01 && p <= 15.0) {
+              decimalOdds = p;
+              americanDisplay = decimalOdds >= 2.0
+                ? `+${Math.round((decimalOdds - 1) * 100)}`
+                : `${Math.round(-100 / (decimalOdds - 1))}`;
+            } else if (Math.abs(p) >= 100) {
+              decimalOdds = p > 0 ? (p / 100) + 1 : (100 / Math.abs(p)) + 1;
+              americanDisplay = p > 0 ? `+${Math.round(p)}` : `${Math.round(p)}`;
+            } else if (p > 1.0 && p < 100) {
+              decimalOdds = p;
+              americanDisplay = `+${Math.round((decimalOdds - 1) * 100)}`;
+            } else {
+              return null;
+            }
+
+            const impliedProb = 1 / decimalOdds;
+            return { decimalOdds, impliedProb, americanDisplay };
           };
 
           const toDecimal = (price) => {
-            const p = parseFloat(price);
-            if (isNaN(p) || p === 0) return 1.91;
-            return p > 0 ? (p / 100) + 1 : (100 / Math.abs(p)) + 1;
+            const parsed = parseOdds(price);
+            return parsed ? parsed.decimalOdds : 1.91;
+          };
+
+          const toImplied = (price) => {
+            const parsed = parseOdds(price);
+            return parsed ? parsed.impliedProb : 0.50;
           };
 
           const calcMath = (label, lineVal, priceVal, estimatedTrueProb) => {
-            if (!priceVal) return null;
+            if (priceVal === undefined || priceVal === null || priceVal === '') return null;
+            const parsed = parseOdds(priceVal);
+            if (!parsed) return null;
+
             const decOdds = toDecimal(priceVal);
             const impProb = toImplied(priceVal);
             const edge = (estimatedTrueProb - impProb) * 100;
@@ -302,8 +341,8 @@
             const quarterKelly = rawKelly > 0 ? (rawKelly * 0.25 * 100) : 0;
 
             return {
-              label: `${label} ${lineVal !== undefined ? (lineVal > 0 ? '+' + lineVal : lineVal) : ''}`,
-              odds: priceVal > 0 ? `+${priceVal}` : `${priceVal}`,
+              label: `${label} ${lineVal !== undefined ? (lineVal > 0 ? '+' + lineVal : lineVal) : ''}`.trim(),
+              odds: parsed.americanDisplay,
               impliedProb: (impProb * 100).toFixed(1),
               modelProb: (estimatedTrueProb * 100).toFixed(1),
               edgePct: edge.toFixed(1),
@@ -330,14 +369,19 @@
 
               return `
                 <tr>
-                  <td><strong>${r.label}</strong> <span style="color:var(--text-muted); font-size:12px;">(${r.odds})</span></td>
-                  <td>${r.impliedProb}%</td>
-                  <td>${r.modelProb}%</td>
-                  <td style="color:${edgeColor}; font-weight:bold;">${edgeNum > 0 ? '+' : ''}${r.edgePct}%</td>
-                  <td style="color:${evColor};">${evNum > 0 ? '+$' : '-$'}${Math.abs(evNum).toFixed(2)}</td>
-                  <td>${r.quarterKelly > 0 ? r.quarterKelly + '%' : '0.0%'}</td>
+                  <td>
+                    <div class="market-stack">
+                      <span class="market-name">${r.label}</span>
+                      <span class="market-odds">${r.odds}</span>
+                    </div>
+                  </td>
+                  <td class="num-cell">${r.impliedProb}%</td>
+                  <td class="num-cell">${r.modelProb}%</td>
+                  <td class="num-cell" style="color:${edgeColor}; font-weight:bold;">${edgeNum > 0 ? '+' : ''}${r.edgePct}%</td>
+                  <td class="num-cell" style="color:${evColor};">${evNum > 0 ? '+$' : '-$'}${Math.abs(evNum).toFixed(2)}</td>
+                  <td class="num-cell">${parseFloat(r.quarterKelly) > 0 ? r.quarterKelly + '%' : '0.0%'}</td>
                   <td style="text-align:center;">
-                    <button class="btn-pin" onclick="pinManualLean('${r.label.replace(/'/g, "\\'")}', '${r.odds}')">Pin</button>
+                    <button class="btn-pin-compact" onclick="pinManualLean('${r.label.replace(/'/g, "\\'")}', '${r.odds}')" title="Pin play">+</button>
                   </td>
                 </tr>
               `;
