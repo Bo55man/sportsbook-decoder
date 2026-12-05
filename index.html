@@ -143,23 +143,27 @@
     </table>
   </div>
 
-  <!-- Step 3 & 4: Offensive Volume Props -->
-  <div class="section-title">Step 3 & 4: Key Derivative Lines</div>
-  <div class="table-container">
-    <table>
-      <thead>
-        <tr>
-          <th>Derivative Market</th>
-          <th>Line</th>
-          <th>FanDuel</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody id="propsTable">
-        <tr><td colspan="4" style="color:var(--text-muted); text-align:center;">Sync a matchup to decode derivatives.</td></tr>
-      </tbody>
-    </table>
-  </div>
+  <!-- Step 3 & 4: Key Derivative Lines (Tier 2) -->
+<div class="section-title">Step 3 & 4: Key Derivative Lines (Tier 2)</div>
+<div class="table-container">
+  <table style="width: 100%; table-layout: fixed; border-collapse: collapse;">
+    <thead>
+      <tr>
+        <th style="padding: 6px 2px; text-align: left; font-size: 11px;">Market</th>
+        <th style="padding: 6px 2px; text-align: right; font-size: 11px;">Imp%</th>
+        <th style="padding: 6px 2px; text-align: right; font-size: 11px;">Model%</th>
+        <th style="padding: 6px 2px; text-align: right; font-size: 11px;">Edge</th>
+        <th style="padding: 6px 2px; text-align: right; font-size: 11px;">EV</th>
+        <th style="padding: 6px 2px; text-align: right; font-size: 11px;">¼ Kelly</th>
+        <th style="padding: 6px 2px; text-align: center; font-size: 11px;">Pin</th>
+      </tr>
+    </thead>
+    <tbody id="propsTable">
+      <tr><td colspan="7" style="color:var(--text-muted); text-align:center; padding:12px;">Sync a matchup to decode derivatives.</td></tr>
+    </tbody>
+  </table>
+</div>
+   
 
   <!-- Lean Card Staging Pad (Moved below Step 3 & 4) -->
   <div class="section-title">
@@ -401,15 +405,53 @@
         const game1HOver = { line: h1Line, odds: '-110' };
         const game1HUnder = { line: h1Line, odds: '-110' };
 
-        // Populate derivative table body (fixed ID: propsTable)
-        const derTableBody = document.getElementById('propsTable');
-        if (derTableBody) {
-          derTableBody.innerHTML = `
-            <tr><td><strong>${away} 1H Team Total</strong></td><td>${a1H}</td><td style="color:var(--sky); font-weight:700;">-114</td><td><button class="btn-pin" onclick="pinLean('${away.replace(/'/g, "\\'")} 1H U ${a1H}', '-114')">+ Pin</button></td></tr>
-            <tr><td><strong>${home} 1H Team Total</strong></td><td>${h1H}</td><td style="color:var(--sky); font-weight:700;">-114</td><td><button class="btn-pin" onclick="pinLean('${home.replace(/'/g, "\\'")} 1H U ${h1H}', '-114')">+ Pin</button></td></tr>
-            <tr><td><strong>Game 1H Total</strong></td><td>${h1Line}</td><td style="color:var(--sky); font-weight:700;">-110</td><td><button class="btn-pin" onclick="pinLean('1H Under ${h1Line}', '-110')">+ Pin</button></td></tr>
+        // Populate derivative table body (Tier 2: 7-Column Math)
+    const away1HProb = 0.510;
+    const home1HProb = 0.490;
+    const total1HProb = 0.505;
+
+    const derivativeRows = [
+      calcMath(`${away} 1H TT Over`, a1H, '-114', away1HProb),
+      calcMath(`${home} 1H TT Over`, h1H, '-114', home1HProb),
+      calcMath(`Game 1H Total Over`, h1Line, '-110', total1HProb)
+    ].filter(Boolean);
+
+    const derTable = document.getElementById('propsTable') || document.getElementById('propTable');
+    if (derTable) {
+      if (derivativeRows.length === 0) {
+        derTable.innerHTML = '<tr><td colspan="7" style="color:var(--text-muted); text-align:center; padding:12px;">No derivative lines posted yet.</td></tr>';
+      } else {
+        derTable.innerHTML = derivativeRows.map(r => {
+          const edgeNum = parseFloat(r.edgePct);
+          const edgeColor = edgeNum > 0 ? 'var(--green, #10b981)' : (edgeNum < 0 ? '#ef4444' : 'var(--text-muted)');
+          const evNum = parseFloat(r.ev100);
+          const evColor = evNum > 0 ? 'var(--green, #10b981)' : (evNum < 0 ? '#ef4444' : 'var(--text-muted)');
+
+          return `
+            <tr>
+              <td style="padding: 6px 2px; font-size: 11px; line-height: 1.2;">
+                <strong>${r.shortLabel}</strong><br>
+                <span style="color:var(--text-muted); font-size: 10px;">${r.odds}</span>
+              </td>
+              <td style="padding: 6px 2px; text-align: right; font-size: 11px;">${r.impliedProb}%</td>
+              <td style="padding: 6px 2px; text-align: right; font-size: 11px;">${r.modelProb}%</td>
+              <td style="padding: 6px 2px; text-align: right; font-size: 11px; font-weight: bold; color: ${edgeColor};">
+                ${edgeNum > 0 ? '+' : ''}${r.edgePct}%
+              </td>
+              <td style="padding: 6px 2px; text-align: right; font-size: 11px; color: ${evColor};">
+                ${evNum > 0 ? '+$' : '-$'}${Math.abs(evNum).toFixed(1)}
+              </td>
+              <td style="padding: 6px 2px; text-align: right; font-size: 11px;">
+                ${r.quarterKelly > 0 ? r.quarterKelly + '%' : '-'}
+              </td>
+              <td style="padding: 6px 2px; text-align: center;">
+                <button class="btn-pin" style="padding: 3px 6px; font-size: 11px;" onclick="pinManualLean('${r.shortLabel}', '${r.odds}')">+</button>
+              </td>
+            </tr>
           `;
-        }
+        }).join('');
+      }
+    }
 
         // Run Narrative Analysis
         buildDecoderAnalysis(away, home, away1HOver, away1HUnder, home1HOver, home1HUnder, game1HOver, game1HUnder, gTotalLine);
@@ -431,7 +473,7 @@
   // 2. Clear Step 3 & 4 Derivatives Table
   const derTable = document.getElementById('propsTable') || document.getElementById('propTable');
   if (derTable) {
-    derTable.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted); text-align:center; padding:12px;">Sync a matchup to decode derivatives.</td></tr>';
+    derTable.innerHTML = '<tr><td colspan="7" style="color:var(--text-muted); text-align:center; padding:12px;">Sync a matchup to decode derivatives.</td></tr>';
   }
 
   // 3. Clear Market Decoder narrative & pills
