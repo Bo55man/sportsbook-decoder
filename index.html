@@ -404,6 +404,32 @@
         const home1HUnder = { line: h1H, odds: '-114' };
         const game1HOver = { line: h1Line, odds: '-110' };
         const game1HUnder = { line: h1Line, odds: '-110' };
+        // Tier 2 Math Helper
+    function calcMath(label, line, oddsStr, modelProb) {
+      if (!line || !oddsStr) return null;
+      const odds = parseInt(oddsStr, 10);
+      let impProb = 0;
+      if (odds < 0) {
+        impProb = Math.abs(odds) / (Math.abs(odds) + 100);
+      } else {
+        impProb = 100 / (odds + 100);
+      }
+      const edge = (modelProb - impProb) * 100;
+      const b = odds < 0 ? (100 / Math.abs(odds)) : (odds / 100);
+      const ev = (modelProb * b - (1 - modelProb)) * 100;
+      const fullKelly = ((b * modelProb) - (1 - modelProb)) / b;
+      const qKelly = fullKelly > 0 ? (fullKelly * 0.25 * 100).toFixed(1) : '0.0';
+
+      return {
+        shortLabel: `${label} ${line}`,
+        odds: oddsStr,
+        impliedProb: (impProb * 100).toFixed(1),
+        modelProb: (modelProb * 100).toFixed(1),
+        edgePct: edge.toFixed(1),
+        ev100: ev.toFixed(2),
+        quarterKelly: qKelly
+      };
+    }
 
         // Populate derivative table body (Tier 2: 7-Column Math)
     const away1HProb = 0.510;
