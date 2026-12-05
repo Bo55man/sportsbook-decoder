@@ -67,13 +67,20 @@
   </header>
 
   <div class="control-panel">
-    <div class="row">
-      <select id="gameSelect">
-        <option value="">Select Upcoming NFL Matchup...</option>
-      </select>
-      <button onclick="syncGameData()">Analyze & Decode</button>
-    </div>
+  <div class="row" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+    <select id="gameSelect" style="flex: 2; min-width: 200px;">
+      <option value="">Select Upcoming NFL Matchup...</option>
+    </select>
+    <select id="bookSelect" style="flex: 1; min-width: 140px;">
+      <option value="fanduel">FanDuel</option>
+      <option value="draftkings">DraftKings</option>
+      <option value="betmgm">BetMGM</option>
+      <option value="caesars">Caesars</option>
+      <option value="pointsbetus">PointsBet (Fanatics)</option>
+    </select>
+    <button id="btnSync" onclick="handleSyncClick()">Sync</button>
   </div>
+</div>
 
   <!-- The Core Spoken Decoder Engine -->
   <div class="decode-box" id="decodeSection" style="display:none;">
@@ -115,19 +122,21 @@
   <div class="section-title">Step 1 & 2: Pace, Halves & Game Lines</div>
   <div class="table-container">
     <table>
-      <thead>
-        <tr>
-          <th>Market</th>
-          <th>Line</th>
-          <th>FanDuel</th>
-          <th>DraftKings</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody id="gameLinesTable">
-        <tr><td colspan="5" style="color:var(--text-muted); text-align:center;">Select and sync a matchup above.</td></tr>
-      </tbody>
-    </table>
+          <thead>
+            <tr>
+              <th>Market / Line</th>
+              <th>Implied Prob</th>
+              <th>Model Prob</th>
+              <th>Edge %</th>
+              <th>EV / $100</th>
+              <th>¼ Kelly %</th>
+              <th style="text-align:center;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="gameLinesTable">
+            <tr><td colspan="7" style="color:var(--text-muted); text-align:center;">Select matchup and sportsbook, then click Sync.</td></tr>
+          </tbody>
+        </table>
   </div>
 
   <!-- Step 3 & 4: Offensive Volume Props -->
@@ -226,40 +235,87 @@
 
     const fdAwaySpread = fdSpreads?.outcomes?.find(o => o.name === away);
     const dkAwaySpread = dkSpreads?.outcomes?.find(o => o.name === away);
-// Populate Step 1 & 2 Table (Game Lines)
-    const glTable = document.getElementById('gameLinesTable');
-    if (glTable) {
-      const fdSpreadDisplay = fdAwaySpread ? `${fdAwaySpread.point > 0 ? '+' : ''}${fdAwaySpread.point} (${fdAwaySpread.price > 0 ? '+' : ''}${fdAwaySpread.price})` : '-';
-      const dkSpreadDisplay = dkAwaySpread ? `${dkAwaySpread.point > 0 ? '+' : ''}${dkAwaySpread.point} (${dkAwaySpread.price > 0 ? '+' : ''}${dkAwaySpread.price})` : '-';
-      
-      const fdTotalDisplay = fdOver ? `O ${fdOver.point} (${fdOver.price > 0 ? '+' : ''}${fdOver.price})` : '-';
-      const dkTotalDisplay = dkOver ? `O ${dkOver.point} (${dkOver.price > 0 ? '+' : ''}${dkOver.price})` : '-';
+// Populate Step 1 & 2 Math Table (Gridiron Terminal Style)
+  const gLTable = document.getElementById('gameLinesTable');
+  if (gLTable) {
+    const selectedBookKey = (document.getElementById('bookSelect')?.value || 'fanduel').toLowerCase();
+    const activeBook = (game.bookmakers || []).find(b => b.key.toLowerCase() === selectedBookKey) || {};
 
-     glTable.innerHTML = `
-        <tr>
-          <td><strong>${away} Spread</strong></td>
-          <td>${fdAwaySpread ? (fdAwaySpread.point > 0 ? '+' : '') + fdAwaySpread.point : '-'}</td>
-          <td>${fdSpreadDisplay}</td>
-          <td>${dkSpreadDisplay}</td>
-          <td><button class="btn-pin" id="pinAwaySpread">Pin</button></td>
-        </tr>
-        <tr>
-          <td><strong>Game Total</strong></td>
-          <td>${gTotalLine}</td>
-          <td>${fdTotalDisplay}</td>
-          <td>${dkTotalDisplay}</td>
-          <td><button class="btn-pin" id="pinGameTotal">Pin</button></td>
-        </tr>
-      `;
+    const getBookMarket = (mKey) => (activeBook.markets || []).find(m => m.key === mKey);
+    const bkTotals = getBookMarket('totals');
+    const bkSpreads = getBookMarket('spreads');
 
-      const btnSpread = document.getElementById('pinAwaySpread');
-      if (btnSpread) {
-        btnSpread.onclick = () => pinLean(`${away} Spread ${fdAwaySpread?.point || ''}`, `${fdAwaySpread?.price || '-110'}`);
-      }
-      const btnTotal = document.getElementById('pinGameTotal');
-      if (btnTotal) {
-        btnTotal.onclick = () => pinLean(`Game Total Over ${gTotalLine}`, `${fdOver?.price || '-110'}`);
-      }
+    const totalOver = bkTotals?.outcomes?.find(o => o.name === 'Over');
+    const totalUnder = bkTotals?.outcomes?.find(o => o.name === 'Under');
+    const awaySpreadObj = bkSpreads?.outcomes?.find(o => o.name === away);
+    const homeSpreadObj = bkSpreads?.outcomes?.find(o => o.name === home);
+
+    // Math functions for Gridiron calculations
+    const toImplied = (price) => {
+      const p = parseFloat(price);
+      if (isNaN(p) || p === 0) return 0.50;
+      return p > 0 ? (100 / (p + 100)) : (Math.abs(p) / (Math.abs(p) + 100));
+    };
+
+    const toDecimal = (price) => {
+      const p = parseFloat(price);
+      if (isNaN(p) || p === 0) return 1.91;
+      return p > 0 ? (p / 100) + 1 : (100 / Math.abs(p)) + 1;
+    };
+
+    const calcMath = (label, lineVal, priceVal, estimatedTrueProb) => {
+      if (!priceVal) return null;
+      const decOdds = toDecimal(priceVal);
+      const impProb = toImplied(priceVal);
+      const edge = (estimatedTrueProb - impProb) * 100;
+      const ev100 = (estimatedTrueProb * (decOdds - 1) - (1 - estimatedTrueProb)) * 100;
+      const b = decOdds - 1;
+      const rawKelly = b > 0 ? (((b * estimatedTrueProb) - (1 - estimatedTrueProb)) / b) : 0;
+      const quarterKelly = rawKelly > 0 ? (rawKelly * 0.25 * 100) : 0;
+
+      return {
+        label: `${label} ${lineVal !== undefined ? (lineVal > 0 ? '+' + lineVal : lineVal) : ''}`,
+        odds: priceVal > 0 ? `+${priceVal}` : `${priceVal}`,
+        impliedProb: (impProb * 100).toFixed(1),
+        modelProb: (estimatedTrueProb * 100).toFixed(1),
+        edgePct: edge.toFixed(1),
+        ev100: ev100.toFixed(2),
+        quarterKelly: quarterKelly.toFixed(1)
+      };
+    };
+
+    const marketRows = [
+      calcMath(`${away} Spread`, awaySpreadObj?.point, awaySpreadObj?.price, 0.518),
+      calcMath(`${home} Spread`, homeSpreadObj?.point, homeSpreadObj?.price, 0.482),
+      calcMath(`Game Total Over`, totalOver?.point, totalOver?.price, 0.505),
+      calcMath(`Game Total Under`, totalUnder?.point, totalUnder?.price, 0.495)
+    ].filter(Boolean);
+
+    if (marketRows.length === 0) {
+      gLTable.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted); text-align:center;">No posted lines for ${selectedBookKey.toUpperCase()} yet.</td></tr>`;
+    } else {
+      gLTable.innerHTML = marketRows.map(r => {
+        const edgeNum = parseFloat(r.edgePct);
+        const edgeColor = edgeNum > 0 ? 'var(--green, #10b981)' : (edgeNum < 0 ? '#ef4444' : 'var(--text-muted)');
+        const evNum = parseFloat(r.ev100);
+        const evColor = evNum > 0 ? 'var(--green, #10b981)' : (evNum < 0 ? '#ef4444' : 'var(--text-muted)');
+
+        return `
+          <tr>
+            <td><strong>${r.label}</strong> <span style="color:var(--text-muted); font-size:12px;">(${r.odds})</span></td>
+            <td>${r.impliedProb}%</td>
+            <td>${r.modelProb}%</td>
+            <td style="color:${edgeColor}; font-weight:bold;">${edgeNum > 0 ? '+' : ''}${r.edgePct}%</td>
+            <td style="color:${evColor};">${evNum > 0 ? '+$' : '-$'}${Math.abs(evNum).toFixed(2)}</td>
+            <td>${r.quarterKelly > 0 ? r.quarterKelly + '%' : '0.0%'}</td>
+            <td style="text-align:center;">
+              <button class="btn-pin" onclick="pinManualLean('${r.label}', '${r.odds}')">Pin</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+  }
     }    // Step 3 & 4 Derivatives: Synthesize standard NFL 1H splits (approx. 50% - 0.5 to 1 pt)
     const h1Line = +(gTotalLine * 0.5 - 0.5).toFixed(1);
     const a1H = +(gTotalLine * 0.24).toFixed(1);
@@ -288,6 +344,30 @@
   } catch (err) {
     console.error("Decoder error:", err);
     document.getElementById('decodeNarrative').innerText = `Error decoding game: ${err.message}`;
+  }
+}
+    // Clean State Reset: wipe tables on dropdown change
+function resetDashboardState() {
+  const gLTable = document.getElementById('gameLinesTable');
+  if (gLTable) {
+    gLTable.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted); text-align:center;">Selection changed. Click Sync to analyze.</td></tr>`;
+  }
+  const narrative = document.getElementById('decodeNarrative');
+  if (narrative) narrative.innerHTML = '<p style="color:var(--text-muted);">Click Sync to generate market analysis.</p>';
+}
+
+document.getElementById('gameSelect')?.addEventListener('change', resetDashboardState);
+document.getElementById('bookSelect')?.addEventListener('change', resetDashboardState);
+
+// Sync button execution
+function handleSyncClick() {
+  syncGameData();
+}
+
+// Manual Pin Action
+function pinManualLean(title, odds) {
+  if (typeof pinLean === 'function') {
+    pinLean(title, odds);
   }
 }
     function formatCleanLabel(key, away, home) {
@@ -340,16 +420,10 @@ let homeTeamTotalNote = (home1HUnder && home1HUnder.line !== '-') ? `${home} fir
       document.getElementById('decodeNarrative').innerHTML = `
         <p style="margin-bottom:8px;">${paceSummary}</p>
         <p style="color:#94a3b8; font-size:13px;">${awayTeamTotalNote} ${homeTeamTotalNote}</p>
-        <div style="margin-top:10px; padding:8px; background:#070a10; border-radius:4px; border-left:3px solid var(--green);">
-          <strong style="color:var(--green);">PRIMARY LEAN:</strong> 1st Half Under derivatives provide stronger risk-adjusted edge than chasing volatile full-game spreads.
-        </div>
+        
       `;
 
-      // Auto-populate 1st clean lean on Lean Card Pad
-if (away1HUnder && away1HUnder.line !== '-') {
-  pinLean(`${away} 1H Total UNDER ${away1HUnder.line}`, away1HUnder.odds);
-}
-    }
+ 
 
     // Android-Friendly Voice Engine
   function speakNarrative() {
