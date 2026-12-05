@@ -422,13 +422,30 @@
 
     // Clean State Reset: wipe tables on dropdown change
     function resetDashboardState() {
-      const gLTable = document.getElementById('gameLinesTable');
-      if (gLTable) {
-        gLTable.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted); text-align:center;">Selection changed. Click Sync to analyze.</td></tr>`;
-      }
-      const narrative = document.getElementById('decodeNarrative');
-      if (narrative) narrative.innerHTML = '<p style="color:var(--text-muted);">Click Sync to generate market analysis.</p>';
-    }
+  // 1. Clear Step 1 & 2 Math Table
+  const gLTable = document.getElementById('gameLinesTable');
+  if (gLTable) {
+    gLTable.innerHTML = '<tr><td colspan="7" style="color:var(--text-muted); text-align:center; padding:12px;">Selection changed. Click sync to analyze.</td></tr>';
+  }
+
+  // 2. Clear Step 3 & 4 Derivatives Table
+  const derTable = document.getElementById('propsTable') || document.getElementById('propTable');
+  if (derTable) {
+    derTable.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted); text-align:center; padding:12px;">Sync a matchup to decode derivatives.</td></tr>';
+  }
+
+  // 3. Clear Market Decoder narrative & pills
+  const narrative = document.getElementById('decodeNarrative');
+  if (narrative) {
+    narrative.innerHTML = '<p style="color:var(--text-muted);">Click Sync to generate market analysis.</p>';
+  }
+  const totalVal = document.getElementById('dispGameTotal');
+  if (totalVal) totalVal.textContent = '--';
+  const ratioVal = document.getElementById('dispHalfRatio');
+  if (ratioVal) ratioVal.textContent = '--%';
+  const paceVal = document.getElementById('dispPaceRead');
+  if (paceVal) paceVal.textContent = 'PENDING';
+}
 
     document.getElementById('gameSelect')?.addEventListener('change', resetDashboardState);
     document.getElementById('bookSelect')?.addEventListener('change', resetDashboardState);
