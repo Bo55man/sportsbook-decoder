@@ -42,7 +42,7 @@
     .metric-item span { display: block; color: var(--text-muted); font-size: 10px; margin-bottom: 2px; }
     .metric-item strong { font-size: 14px; color: #fff; }
 
-    /* Clean Lean Card Pad */
+    /* Lean Card Pad */
     .section-title { font-size: 13px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin: 14px 0 6px 0; display: flex; justify-content: space-between; align-items: center; }
     .lean-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; margin-bottom: 14px; }
     .lean-card { background: var(--card-bg); border-left: 4px solid var(--green); border-radius: 6px; padding: 10px; border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
@@ -67,20 +67,21 @@
   </header>
 
   <div class="control-panel">
-  <div class="row" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-    <select id="gameSelect" style="flex: 2; min-width: 200px;">
-      <option value="">Select Upcoming NFL Matchup...</option>
-    </select>
-    <select id="bookSelect" style="flex: 1; min-width: 140px;">
-      <option value="fanduel">FanDuel</option>
-      <option value="draftkings">DraftKings</option>
-      <option value="betmgm">BetMGM</option>
-      <option value="caesars">Caesars</option>
-      <option value="pointsbetus">PointsBet (Fanatics)</option>
-    </select>
-    <button id="btnSync" onclick="handleSyncClick()">Sync</button>
+    <div class="row" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+      <select id="gameSelect" style="flex: 2; min-width: 200px;">
+        <option value="">Matchup</option>
+      </select>
+      <select id="bookSelect" style="flex: 1; min-width: 140px;">
+        <option value="" disabled selected>Sportsbook</option>
+        <option value="fanduel">FanDuel</option>
+        <option value="draftkings">DraftKings</option>
+        <option value="betmgm">BetMGM</option>
+        <option value="caesars">Caesars</option>
+        <option value="pointsbetus">PointsBet (Fanatics)</option>
+      </select>
+      <button id="btnSync" onclick="handleSyncClick()">Sync</button>
+    </div>
   </div>
-</div>
 
   <!-- The Core Spoken Decoder Engine -->
   <div class="decode-box" id="decodeSection" style="display:none;">
@@ -109,34 +110,25 @@
     </div>
   </div>
 
-  <!-- Lean Card Staging Pad -->
-  <div class="section-title">
-    <span>Clean Lean Card Pad</span>
-    <button style="background:none; border:none; color:var(--text-muted); font-size:11px; cursor:pointer;" onclick="clearLeans()">Clear Pad</button>
-  </div>
-  <div class="lean-grid" id="leanPad">
-    <div style="color:var(--text-muted); font-size:12px; padding:8px;">No plays pinned yet. Sync a game to auto-rank or pin plays below.</div>
-  </div>
-
   <!-- Step 1 & 2: Totals and Pace Structure -->
   <div class="section-title">Step 1 & 2: Pace, Halves & Game Lines</div>
   <div class="table-container">
     <table>
-          <thead>
-            <tr>
-              <th>Market / Line</th>
-              <th>Implied Prob</th>
-              <th>Model Prob</th>
-              <th>Edge %</th>
-              <th>EV / $100</th>
-              <th>¼ Kelly %</th>
-              <th style="text-align:center;">Action</th>
-            </tr>
-          </thead>
-          <tbody id="gameLinesTable">
-            <tr><td colspan="7" style="color:var(--text-muted); text-align:center;">Select matchup and sportsbook, then click Sync.</td></tr>
-          </tbody>
-        </table>
+      <thead>
+        <tr>
+          <th>Market / Line</th>
+          <th>Implied Prob</th>
+          <th>Model Prob</th>
+          <th>Edge %</th>
+          <th>EV / $100</th>
+          <th>¼ Kelly %</th>
+          <th style="text-align:center;">Action</th>
+        </tr>
+      </thead>
+      <tbody id="gameLinesTable">
+        <tr><td colspan="7" style="color:var(--text-muted); text-align:center;">Select matchup and sportsbook, then click Sync.</td></tr>
+      </tbody>
+    </table>
   </div>
 
   <!-- Step 3 & 4: Offensive Volume Props -->
@@ -157,219 +149,258 @@
     </table>
   </div>
 
+  <!-- Lean Card Staging Pad (Moved below Step 3 & 4) -->
+  <div class="section-title">
+    <span>LEAN CARD</span>
+    <button style="background:none; border:none; color:var(--text-muted); font-size:11px; cursor:pointer;" onclick="clearLeans()">Clear Pad</button>
+  </div>
+  <div class="lean-grid" id="leanPad">
+    <div style="color:var(--text-muted); font-size:12px; padding:8px;">No plays pinned yet. Pin plays below to stage a ticket.</div>
+  </div>
+
   <script>
     const PROXY_BASE = "https://sportsbook-decoder-proxy.rpdsr66.workers.dev";
     let pinnedLeans = [];
     let currentSpeechText = "";
 
-    // Pre-populate NFL matchups
-  async function loadGames() {
-  
-  try {
-    const res = await fetch(`${PROXY_BASE}/api/slate`);
-    const json = await res.json();
-    
-    
+    // Pre-populate NFL matchups with runtime diagnostics
+    async function loadGames() {
+      const select = document.getElementById('gameSelect');
+      select.innerHTML = '<option value="">Matchup</option>';
 
-    const select = document.getElementById('gameSelect');
-    select.innerHTML = '<option value="">Select Upcoming NFL Matchup...</option>';
+      try {
+        const res = await fetch(`${PROXY_BASE}/api/slate`);
+        console.group('[loadGames] /api/slate Diagnostic');
+        console.log('HTTP Status:', res.status, res.statusText);
 
-    if (json.games && json.games.length > 0) {
-      json.games.forEach((game) => {
-     // if (game.commence_time && new Date(game.commence_time).getTime() < Date.now()) return;
-      const opt = document.createElement('option');
-        const home = game.home_team;
-        const away = game.away_team;
-        opt.value = game.id;
-        opt.dataset.away = away;
-        opt.dataset.home = home;
-        opt.dataset.game = JSON.stringify(game);
-        opt.textContent = `${away} @ ${home}`;
-        select.appendChild(opt);
-      });
-    }
-     } catch (e) {
-  console.error("Game load error:", e);
+        if (!res.ok) {
+          const errText = await res.text();
+          console.error('Non-OK response body:', errText);
+          console.groupEnd();
+          throw new Error(`Proxy returned HTTP ${res.status}`);
+        }
+
+        const json = await res.json();
+        console.log('Raw JSON payload:', json);
+        console.log('Payload type:', Array.isArray(json) ? 'Array' : typeof json);
+
+        if (json && typeof json === 'object' && !Array.isArray(json)) {
+          console.log('Top-level keys:', Object.keys(json));
+        }
+
+        // Reliably extract the array of games regardless of wrapper shape
+        let games = [];
+        if (Array.isArray(json)) {
+          games = json;
+        } else if (json && typeof json === 'object') {
+          games =
+            (Array.isArray(json.games) && json.games) ||
+            (Array.isArray(json.events) && json.events) ||
+            (Array.isArray(json.data) && json.data) ||
+            (Array.isArray(json.slate) && json.slate) ||
+            (Array.isArray(json.matchups) && json.matchups) ||
+            Object.values(json).find(v => Array.isArray(v)) ||
+            [];
+        }
+
+        console.log('Extracted games count:', games.length);
+        if (games.length > 0) {
+          console.log('First game keys:', Object.keys(games[0]));
+          console.log('First game sample:', games[0]);
+        } else {
+          console.warn('No game objects found in /api/slate payload.');
+        }
+        console.groupEnd();
+
+        // Populate #gameSelect
+        games.forEach((game, idx) => {
+          const away = game.away_team || game.awayTeam || game.away?.name || game.away || 'Away';
+          const home = game.home_team || game.homeTeam || game.home?.name || game.home || 'Home';
+          const id = game.id ?? game.event_id ?? game.gameId ?? `game-${idx}`;
+
+          const opt = document.createElement('option');
+          opt.value = id;
+          opt.dataset.away = away;
+          opt.dataset.home = home;
+          opt.dataset.game = JSON.stringify(game);
+          opt.textContent = `${away} @ ${home}`;
+          select.appendChild(opt);
+        });
+      } catch (e) {
+        console.error('Game load error (CORS, network, or parse failure):', e);
       }
     }
 
     async function syncGameData() {
-  const select = document.getElementById('gameSelect');
-  const selected = select.options[select.selectedIndex];
-  if (!selected.value) return;
+      const select = document.getElementById('gameSelect');
+      const selected = select.options[select.selectedIndex];
+      if (!selected || !selected.value) return;
 
-  const away = selected.dataset.away;
-  const home = selected.dataset.home;
+      const away = selected.dataset.away;
+      const home = selected.dataset.home;
 
-  document.getElementById('decodeSection').style.display = 'block';
-  document.getElementById('decodeNarrative').innerText = "Analyzing sportsbook lines and reverse-engineering pace...";
+      document.getElementById('decodeSection').style.display = 'block';
+      document.getElementById('decodeNarrative').innerText = "Analyzing sportsbook lines and reverse-engineering pace...";
 
-  try {
-    const game = JSON.parse(selected.dataset.game);
+      try {
+        const game = JSON.parse(selected.dataset.game);
 
-    // Extract FanDuel and DraftKings bookmaker objects
-    const fd = (game.bookmakers || []).find(b => b.key === 'fanduel') || {};
-    const dk = (game.bookmakers || []).find(b => b.key === 'draftkings') || {};
+        // Extract FanDuel and DraftKings bookmaker objects
+        const fd = (game.bookmakers || []).find(b => b.key === 'fanduel') || {};
+        const dk = (game.bookmakers || []).find(b => b.key === 'draftkings') || {};
 
-    // Helper to find market and outcomes
-    const getMarket = (bk, marketKey) => (bk.markets || []).find(m => m.key === marketKey);
-    
-    const fdTotals = getMarket(fd, 'totals');
-    const dkTotals = getMarket(dk, 'totals');
-    const fdSpreads = getMarket(fd, 'spreads');
-    const dkSpreads = getMarket(dk, 'spreads');
+        // Helper to find market and outcomes
+        const getMarket = (bk, marketKey) => (bk.markets || []).find(m => m.key === marketKey);
 
-    // Extract Full Game Total line (defaults to 41.5 if unlisted)
-    let gTotalLine = 41.5;
-    if (fdTotals && fdTotals.outcomes && fdTotals.outcomes.length > 0) {
-      gTotalLine = fdTotals.outcomes[0].point || 41.5;
-    } else if (dkTotals && dkTotals.outcomes && dkTotals.outcomes.length > 0) {
-      gTotalLine = dkTotals.outcomes[0].point || 41.5;
+        const fdTotals = getMarket(fd, 'totals');
+        const dkTotals = getMarket(dk, 'totals');
+
+        // Extract Full Game Total line (defaults to 41.5 if unlisted)
+        let gTotalLine = 41.5;
+        if (fdTotals && fdTotals.outcomes && fdTotals.outcomes.length > 0) {
+          gTotalLine = fdTotals.outcomes[0].point || 41.5;
+        } else if (dkTotals && dkTotals.outcomes && dkTotals.outcomes.length > 0) {
+          gTotalLine = dkTotals.outcomes[0].point || 41.5;
+        }
+
+        // Populate Step 1 & 2 Math Table (Gridiron Terminal Style)
+        const gLTable = document.getElementById('gameLinesTable');
+        if (gLTable) {
+          const selectedBookKey = (document.getElementById('bookSelect')?.value || 'fanduel').toLowerCase();
+          const activeBook = (game.bookmakers || []).find(b => b.key.toLowerCase() === selectedBookKey) || {};
+
+          const getBookMarket = (mKey) => (activeBook.markets || []).find(m => m.key === mKey);
+          const bkTotals = getBookMarket('totals');
+          const bkSpreads = getBookMarket('spreads');
+
+          const totalOver = bkTotals?.outcomes?.find(o => o.name === 'Over');
+          const totalUnder = bkTotals?.outcomes?.find(o => o.name === 'Under');
+          const awaySpreadObj = bkSpreads?.outcomes?.find(o => o.name === away);
+          const homeSpreadObj = bkSpreads?.outcomes?.find(o => o.name === home);
+
+          // Math functions for Gridiron calculations
+          const toImplied = (price) => {
+            const p = parseFloat(price);
+            if (isNaN(p) || p === 0) return 0.50;
+            return p > 0 ? (100 / (p + 100)) : (Math.abs(p) / (Math.abs(p) + 100));
+          };
+
+          const toDecimal = (price) => {
+            const p = parseFloat(price);
+            if (isNaN(p) || p === 0) return 1.91;
+            return p > 0 ? (p / 100) + 1 : (100 / Math.abs(p)) + 1;
+          };
+
+          const calcMath = (label, lineVal, priceVal, estimatedTrueProb) => {
+            if (!priceVal) return null;
+            const decOdds = toDecimal(priceVal);
+            const impProb = toImplied(priceVal);
+            const edge = (estimatedTrueProb - impProb) * 100;
+            const ev100 = (estimatedTrueProb * (decOdds - 1) - (1 - estimatedTrueProb)) * 100;
+            const b = decOdds - 1;
+            const rawKelly = b > 0 ? (((b * estimatedTrueProb) - (1 - estimatedTrueProb)) / b) : 0;
+            const quarterKelly = rawKelly > 0 ? (rawKelly * 0.25 * 100) : 0;
+
+            return {
+              label: `${label} ${lineVal !== undefined ? (lineVal > 0 ? '+' + lineVal : lineVal) : ''}`,
+              odds: priceVal > 0 ? `+${priceVal}` : `${priceVal}`,
+              impliedProb: (impProb * 100).toFixed(1),
+              modelProb: (estimatedTrueProb * 100).toFixed(1),
+              edgePct: edge.toFixed(1),
+              ev100: ev100.toFixed(2),
+              quarterKelly: quarterKelly.toFixed(1)
+            };
+          };
+
+          const marketRows = [
+            calcMath(`${away} Spread`, awaySpreadObj?.point, awaySpreadObj?.price, 0.518),
+            calcMath(`${home} Spread`, homeSpreadObj?.point, homeSpreadObj?.price, 0.482),
+            calcMath(`Game Total Over`, totalOver?.point, totalOver?.price, 0.505),
+            calcMath(`Game Total Under`, totalUnder?.point, totalUnder?.price, 0.495)
+          ].filter(Boolean);
+
+          if (marketRows.length === 0) {
+            gLTable.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted); text-align:center;">No posted lines for ${selectedBookKey.toUpperCase()} yet.</td></tr>`;
+          } else {
+            gLTable.innerHTML = marketRows.map(r => {
+              const edgeNum = parseFloat(r.edgePct);
+              const edgeColor = edgeNum > 0 ? 'var(--green, #10b981)' : (edgeNum < 0 ? '#ef4444' : 'var(--text-muted)');
+              const evNum = parseFloat(r.ev100);
+              const evColor = evNum > 0 ? 'var(--green, #10b981)' : (evNum < 0 ? '#ef4444' : 'var(--text-muted)');
+
+              return `
+                <tr>
+                  <td><strong>${r.label}</strong> <span style="color:var(--text-muted); font-size:12px;">(${r.odds})</span></td>
+                  <td>${r.impliedProb}%</td>
+                  <td>${r.modelProb}%</td>
+                  <td style="color:${edgeColor}; font-weight:bold;">${edgeNum > 0 ? '+' : ''}${r.edgePct}%</td>
+                  <td style="color:${evColor};">${evNum > 0 ? '+$' : '-$'}${Math.abs(evNum).toFixed(2)}</td>
+                  <td>${r.quarterKelly > 0 ? r.quarterKelly + '%' : '0.0%'}</td>
+                  <td style="text-align:center;">
+                    <button class="btn-pin" onclick="pinManualLean('${r.label.replace(/'/g, "\\'")}', '${r.odds}')">Pin</button>
+                  </td>
+                </tr>
+              `;
+            }).join('');
+          }
+        }
+
+        // Step 3 & 4 Derivatives: Synthesize standard NFL 1H splits (approx. 50% - 0.5 to 1 pt)
+        const h1Line = +(gTotalLine * 0.5 - 0.5).toFixed(1);
+        const a1H = +(gTotalLine * 0.24).toFixed(1);
+        const h1H = +(gTotalLine * 0.26).toFixed(1);
+
+        const away1HOver = { line: a1H, odds: '-114' };
+        const away1HUnder = { line: a1H, odds: '-114' };
+        const home1HOver = { line: h1H, odds: '-114' };
+        const home1HUnder = { line: h1H, odds: '-114' };
+        const game1HOver = { line: h1Line, odds: '-110' };
+        const game1HUnder = { line: h1Line, odds: '-110' };
+
+        // Populate derivative table body (fixed ID: propsTable)
+        const derTableBody = document.getElementById('propsTable');
+        if (derTableBody) {
+          derTableBody.innerHTML = `
+            <tr><td><strong>${away} 1H Team Total</strong></td><td>${a1H}</td><td style="color:var(--sky); font-weight:700;">-114</td><td><button class="btn-pin" onclick="pinLean('${away.replace(/'/g, "\\'")} 1H U ${a1H}', '-114')">+ Pin</button></td></tr>
+            <tr><td><strong>${home} 1H Team Total</strong></td><td>${h1H}</td><td style="color:var(--sky); font-weight:700;">-114</td><td><button class="btn-pin" onclick="pinLean('${home.replace(/'/g, "\\'")} 1H U ${h1H}', '-114')">+ Pin</button></td></tr>
+            <tr><td><strong>Game 1H Total</strong></td><td>${h1Line}</td><td style="color:var(--sky); font-weight:700;">-110</td><td><button class="btn-pin" onclick="pinLean('1H Under ${h1Line}', '-110')">+ Pin</button></td></tr>
+          `;
+        }
+
+        // Run Narrative Analysis
+        buildDecoderAnalysis(away, home, away1HOver, away1HUnder, home1HOver, home1HUnder, game1HOver, game1HUnder, gTotalLine);
+
+      } catch (err) {
+        console.error("Decoder error:", err);
+        document.getElementById('decodeNarrative').innerText = `Error decoding game: ${err.message}`;
+      }
     }
 
-    // Populate Step 1 & 2 Table (Full Game Totals & Spreads)
-    const fdOver = fdTotals?.outcomes?.find(o => o.name === 'Over');
-    const fdUnder = fdTotals?.outcomes?.find(o => o.name === 'Under');
-    const dkOver = dkTotals?.outcomes?.find(o => o.name === 'Over');
-    const dkUnder = dkTotals?.outcomes?.find(o => o.name === 'Under');
-
-    const fdAwaySpread = fdSpreads?.outcomes?.find(o => o.name === away);
-    const dkAwaySpread = dkSpreads?.outcomes?.find(o => o.name === away);
-// Populate Step 1 & 2 Math Table (Gridiron Terminal Style)
-  const gLTable = document.getElementById('gameLinesTable');
-  if (gLTable) {
-    const selectedBookKey = (document.getElementById('bookSelect')?.value || 'fanduel').toLowerCase();
-    const activeBook = (game.bookmakers || []).find(b => b.key.toLowerCase() === selectedBookKey) || {};
-
-    const getBookMarket = (mKey) => (activeBook.markets || []).find(m => m.key === mKey);
-    const bkTotals = getBookMarket('totals');
-    const bkSpreads = getBookMarket('spreads');
-
-    const totalOver = bkTotals?.outcomes?.find(o => o.name === 'Over');
-    const totalUnder = bkTotals?.outcomes?.find(o => o.name === 'Under');
-    const awaySpreadObj = bkSpreads?.outcomes?.find(o => o.name === away);
-    const homeSpreadObj = bkSpreads?.outcomes?.find(o => o.name === home);
-
-    // Math functions for Gridiron calculations
-    const toImplied = (price) => {
-      const p = parseFloat(price);
-      if (isNaN(p) || p === 0) return 0.50;
-      return p > 0 ? (100 / (p + 100)) : (Math.abs(p) / (Math.abs(p) + 100));
-    };
-
-    const toDecimal = (price) => {
-      const p = parseFloat(price);
-      if (isNaN(p) || p === 0) return 1.91;
-      return p > 0 ? (p / 100) + 1 : (100 / Math.abs(p)) + 1;
-    };
-
-    const calcMath = (label, lineVal, priceVal, estimatedTrueProb) => {
-      if (!priceVal) return null;
-      const decOdds = toDecimal(priceVal);
-      const impProb = toImplied(priceVal);
-      const edge = (estimatedTrueProb - impProb) * 100;
-      const ev100 = (estimatedTrueProb * (decOdds - 1) - (1 - estimatedTrueProb)) * 100;
-      const b = decOdds - 1;
-      const rawKelly = b > 0 ? (((b * estimatedTrueProb) - (1 - estimatedTrueProb)) / b) : 0;
-      const quarterKelly = rawKelly > 0 ? (rawKelly * 0.25 * 100) : 0;
-
-      return {
-        label: `${label} ${lineVal !== undefined ? (lineVal > 0 ? '+' + lineVal : lineVal) : ''}`,
-        odds: priceVal > 0 ? `+${priceVal}` : `${priceVal}`,
-        impliedProb: (impProb * 100).toFixed(1),
-        modelProb: (estimatedTrueProb * 100).toFixed(1),
-        edgePct: edge.toFixed(1),
-        ev100: ev100.toFixed(2),
-        quarterKelly: quarterKelly.toFixed(1)
-      };
-    };
-
-    const marketRows = [
-      calcMath(`${away} Spread`, awaySpreadObj?.point, awaySpreadObj?.price, 0.518),
-      calcMath(`${home} Spread`, homeSpreadObj?.point, homeSpreadObj?.price, 0.482),
-      calcMath(`Game Total Over`, totalOver?.point, totalOver?.price, 0.505),
-      calcMath(`Game Total Under`, totalUnder?.point, totalUnder?.price, 0.495)
-    ].filter(Boolean);
-
-    if (marketRows.length === 0) {
-      gLTable.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted); text-align:center;">No posted lines for ${selectedBookKey.toUpperCase()} yet.</td></tr>`;
-    } else {
-      gLTable.innerHTML = marketRows.map(r => {
-        const edgeNum = parseFloat(r.edgePct);
-        const edgeColor = edgeNum > 0 ? 'var(--green, #10b981)' : (edgeNum < 0 ? '#ef4444' : 'var(--text-muted)');
-        const evNum = parseFloat(r.ev100);
-        const evColor = evNum > 0 ? 'var(--green, #10b981)' : (evNum < 0 ? '#ef4444' : 'var(--text-muted)');
-
-        return `
-          <tr>
-            <td><strong>${r.label}</strong> <span style="color:var(--text-muted); font-size:12px;">(${r.odds})</span></td>
-            <td>${r.impliedProb}%</td>
-            <td>${r.modelProb}%</td>
-            <td style="color:${edgeColor}; font-weight:bold;">${edgeNum > 0 ? '+' : ''}${r.edgePct}%</td>
-            <td style="color:${evColor};">${evNum > 0 ? '+$' : '-$'}${Math.abs(evNum).toFixed(2)}</td>
-            <td>${r.quarterKelly > 0 ? r.quarterKelly + '%' : '0.0%'}</td>
-            <td style="text-align:center;">
-              <button class="btn-pin" onclick="pinManualLean('${r.label}', '${r.odds}')">Pin</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-  }
-    }    // Step 3 & 4 Derivatives: Synthesize standard NFL 1H splits (approx. 50% - 0.5 to 1 pt)
-    const h1Line = +(gTotalLine * 0.5 - 0.5).toFixed(1);
-    const a1H = +(gTotalLine * 0.24).toFixed(1);
-    const h1H = +(gTotalLine * 0.26).toFixed(1);
-
-    const away1HOver = { line: a1H, odds: '-114' };
-    const away1HUnder = { line: a1H, odds: '-114' };
-    const home1HOver = { line: h1H, odds: '-114' };
-    const home1HUnder = { line: h1H, odds: '-114' };
-    const game1HOver = { line: h1Line, odds: '-110' };
-    const game1HUnder = { line: h1Line, odds: '-110' };
-
-    // Clear derivative table body
-    const derTableBody = document.getElementById('propTable');
-    if (derTableBody) {
-      derTableBody.innerHTML = `
-        <tr><td><strong>${away} 1H Team Total</strong></td><td>${a1H}</td><td style="color:var(--sky); font-weight:700;">-114</td><td><button class="btn-pin" onclick="pinLean('${away} 1H U ${a1H}', '-114')">+ Pin</button></td></tr>
-        <tr><td><strong>${home} 1H Team Total</strong></td><td>${h1H}</td><td style="color:var(--sky); font-weight:700;">-114</td><td><button class="btn-pin" onclick="pinLean('${home} 1H U ${h1H}', '-114')">+ Pin</button></td></tr>
-        <tr><td><strong>Game 1H Total</strong></td><td>${h1Line}</td><td style="color:var(--sky); font-weight:700;">-110</td><td><button class="btn-pin" onclick="pinLean('1H Under ${h1Line}', '-110')">+ Pin</button></td></tr>
-      `;
-    }
-
-    // Run Narrative Analysis
-    buildDecoderAnalysis(away, home, away1HOver, away1HUnder, home1HOver, home1HUnder, game1HOver, game1HUnder, gTotalLine);
-
-  } catch (err) {
-    console.error("Decoder error:", err);
-    document.getElementById('decodeNarrative').innerText = `Error decoding game: ${err.message}`;
-  }
-}
     // Clean State Reset: wipe tables on dropdown change
-function resetDashboardState() {
-  const gLTable = document.getElementById('gameLinesTable');
-  if (gLTable) {
-    gLTable.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted); text-align:center;">Selection changed. Click Sync to analyze.</td></tr>`;
-  }
-  const narrative = document.getElementById('decodeNarrative');
-  if (narrative) narrative.innerHTML = '<p style="color:var(--text-muted);">Click Sync to generate market analysis.</p>';
-}
+    function resetDashboardState() {
+      const gLTable = document.getElementById('gameLinesTable');
+      if (gLTable) {
+        gLTable.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted); text-align:center;">Selection changed. Click Sync to analyze.</td></tr>`;
+      }
+      const narrative = document.getElementById('decodeNarrative');
+      if (narrative) narrative.innerHTML = '<p style="color:var(--text-muted);">Click Sync to generate market analysis.</p>';
+    }
 
-document.getElementById('gameSelect')?.addEventListener('change', resetDashboardState);
-document.getElementById('bookSelect')?.addEventListener('change', resetDashboardState);
+    document.getElementById('gameSelect')?.addEventListener('change', resetDashboardState);
+    document.getElementById('bookSelect')?.addEventListener('change', resetDashboardState);
 
-// Sync button execution
-function handleSyncClick() {
-  syncGameData();
-}
+    // Sync button execution
+    function handleSyncClick() {
+      syncGameData();
+    }
 
-// Manual Pin Action
-function pinManualLean(title, odds) {
-  if (typeof pinLean === 'function') {
-    pinLean(title, odds);
-  }
-}
+    // Manual Pin Action
+    function pinManualLean(title, odds) {
+      if (typeof pinLean === 'function') {
+        pinLean(title, odds);
+      }
+    }
+
     function formatCleanLabel(key, away, home) {
       return key
         .replace(/points-away-1h-ou-over/i, `${away} 1H Team Total OVER`)
@@ -382,15 +413,15 @@ function pinManualLean(title, odds) {
         .replace(/points-all-1q-ou-under/i, `1st Quarter Total UNDER`);
     }
 
-   function buildDecoderAnalysis(away, home, away1HOver, away1HUnder, home1HOver, home1HUnder, game1HOver, game1HUnder, customTotal) {
-  const gTotalLine = Number(customTotal) || 41.5;
+    function buildDecoderAnalysis(away, home, away1HOver, away1HUnder, home1HOver, home1HUnder, game1HOver, game1HUnder, customTotal) {
+      const gTotalLine = Number(customTotal) || 41.5;
       let h1Total = 17.5;
-      
+
       if (game1HOver && game1HOver.line !== '-') {
-    h1Total = parseFloat(game1HOver.line);
-  } else if (away1HOver && home1HOver && away1HOver.line !== '-' && home1HOver.line !== '-') {
-    h1Total = parseFloat(away1HOver.line) + parseFloat(home1HOver.line);
-  }
+        h1Total = parseFloat(game1HOver.line);
+      } else if (away1HOver && home1HOver && away1HOver.line !== '-' && home1HOver.line !== '-') {
+        h1Total = parseFloat(away1HOver.line) + parseFloat(home1HOver.line);
+      }
 
       const ratio = ((h1Total / gTotalLine) * 100).toFixed(1);
       let paceLean = "BALANCED";
@@ -411,8 +442,8 @@ function pinManualLean(title, odds) {
       document.getElementById('valRatio').innerText = `${ratio}%`;
       document.getElementById('valPace').innerText = paceLean;
 
-     let awayTeamTotalNote = (away1HUnder && away1HUnder.line !== '-') ? `${away} first half team total is set at ${away1HUnder.line} with the under priced at ${away1HUnder.odds}. ` : "";
-let homeTeamTotalNote = (home1HUnder && home1HUnder.line !== '-') ? `${home} first half total is set at ${home1HUnder.line}. ` : "";
+      let awayTeamTotalNote = (away1HUnder && away1HUnder.line !== '-') ? `${away} first half team total is set at ${away1HUnder.line} with the under priced at ${away1HUnder.odds}. ` : "";
+      let homeTeamTotalNote = (home1HUnder && home1HUnder.line !== '-') ? `${home} first half total is set at ${home1HUnder.line}. ` : "";
 
       // Synthesized Narrative to be Spoken
       currentSpeechText = `${away} at ${home}. ${paceSummary} ${awayTeamTotalNote} ${homeTeamTotalNote} Mathematical lean favors straight single exposure on the First Half Under.`;
@@ -420,52 +451,51 @@ let homeTeamTotalNote = (home1HUnder && home1HUnder.line !== '-') ? `${home} fir
       document.getElementById('decodeNarrative').innerHTML = `
         <p style="margin-bottom:8px;">${paceSummary}</p>
         <p style="color:#94a3b8; font-size:13px;">${awayTeamTotalNote} ${homeTeamTotalNote}</p>
-        
       `;
-
- 
-
-    // Android-Friendly Voice Engine
-  function speakNarrative() {
-    if (!('speechSynthesis' in window)) {
-      alert("Text-to-speech is not supported on this browser.");
-      return;
     }
 
-    window.speechSynthesis.cancel();
+    // Android-Friendly Voice Engine
+    function speakNarrative() {
+      if (!('speechSynthesis' in window)) {
+        alert("Text-to-speech is not supported on this browser.");
+        return;
+      }
 
-    const utter = new SpeechSynthesisUtterance(currentSpeechText);
-    utter.rate = 0.92;
-    utter.pitch = 0.75; // Lower pitch drops the tone significantly into a baritone range
-    utter.volume = 1.0;
+      window.speechSynthesis.cancel();
 
-    const voices = window.speechSynthesis.getVoices();
+      const utter = new SpeechSynthesisUtterance(currentSpeechText);
+      utter.rate = 0.92;
+      utter.pitch = 0.75; // Lower pitch drops the tone significantly into a baritone range
+      utter.volume = 1.0;
 
-    // Priority filter targeting Android / Chrome male speech engines
-    const maleVoice = voices.find(v => 
-      v.lang.startsWith('en') && 
-      (v.name.toLowerCase().includes('male') || 
-       v.name.includes('David') || 
-       v.name.includes('Guy') ||
-       v.name.toLowerCase().includes('baritone') ||
-       v.name.includes('en-us-x-sfg-male') ||
-       v.name.includes('en-US-Standard-B') ||
-       v.name.includes('en-US-Standard-D') ||
-       v.name.includes('en-us-x-tpd-local'))
-    ) || voices.find(v => v.lang.startsWith('en') && !v.name.toLowerCase().includes('female') && !v.name.toLowerCase().includes('zira'));
+      const voices = window.speechSynthesis.getVoices();
 
-    if (maleVoice) utter.voice = maleVoice;
+      // Priority filter targeting Android / Chrome male speech engines
+      const maleVoice = voices.find(v =>
+        v.lang.startsWith('en') &&
+        (v.name.toLowerCase().includes('male') ||
+         v.name.includes('David') ||
+         v.name.includes('Guy') ||
+         v.name.toLowerCase().includes('baritone') ||
+         v.name.includes('en-us-x-sfg-male') ||
+         v.name.includes('en-US-Standard-B') ||
+         v.name.includes('en-US-Standard-D') ||
+         v.name.includes('en-us-x-tpd-local'))
+      ) || voices.find(v => v.lang.startsWith('en') && !v.name.toLowerCase().includes('female') && !v.name.toLowerCase().includes('zira'));
 
-    window.speechSynthesis.speak(utter);
-  }
+      if (maleVoice) utter.voice = maleVoice;
+
+      window.speechSynthesis.speak(utter);
+    }
+
     function pinLean(title, odds) {
       // Prevent duplicates
       if (pinnedLeans.some(l => l.title === title)) return;
 
-      pinnedLeans.push({ 
-        title, 
+      pinnedLeans.push({
+        title,
         odds: odds !== '-' ? odds : '-110',
-        time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) 
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       });
       renderLeanPad();
     }
@@ -473,19 +503,19 @@ let homeTeamTotalNote = (home1HUnder && home1HUnder.line !== '-') ? `${home} fir
     function renderLeanPad() {
       const pad = document.getElementById('leanPad');
       if (!pinnedLeans.length) {
-        pad.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:8px;">No plays pinned yet. Sync a matchup above.</div>';
+        pad.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:8px;">No plays pinned yet. Pin plays below to stage a ticket.</div>';
         return;
       }
 
       pad.innerHTML = pinnedLeans.map((l, i) => `
         <div class="lean-card">
           <div class="lean-top">
-            <span style="color:var(--green); font-weight:700;">STAGED STRAIGHT BET #${i+1}</span>
+            <span style="color:var(--green); font-weight:700;">STAGED STRAIGHT BET #${i + 1}</span>
             <span style="color:#64748b;">${l.time}</span>
           </div>
           <div class="lean-market">${l.title}</div>
           <div class="lean-metrics">
-            <span>FanDuel: <strong style="color:var(--sky);">${l.odds}</strong></span>
+            <span>Odds: <strong style="color:var(--sky);">${l.odds}</strong></span>
             <span style="color:var(--green); font-weight:700;">Single Play</span>
           </div>
         </div>
