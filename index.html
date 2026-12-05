@@ -439,12 +439,12 @@
   if (narrative) {
     narrative.innerHTML = '<p style="color:var(--text-muted);">Click Sync to generate market analysis.</p>';
   }
-  const totalVal = document.getElementById('dispGameTotal');
-  if (totalVal) totalVal.textContent = '--';
-  const ratioVal = document.getElementById('dispHalfRatio');
-  if (ratioVal) ratioVal.textContent = '--%';
-  const paceVal = document.getElementById('dispPaceRead');
-  if (paceVal) paceVal.textContent = 'PENDING';
+ const totalVal = document.getElementById('valGameTotal');
+  if (totalVal) totalVal.innerText = '-';
+  const ratioVal = document.getElementById('valRatio');
+  if (ratioVal) ratioVal.innerText = '-';
+  const paceVal = document.getElementById('valPace');
+  if (paceVal) paceVal.innerText = '-';
 }
 
     document.getElementById('gameSelect')?.addEventListener('change', resetDashboardState);
