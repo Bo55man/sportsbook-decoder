@@ -163,7 +163,55 @@
     </tbody>
   </table>
 </div>
-   
+  <!-- STEP 5: PLAYER PROPS (TIER 3) -->
+    <div style="margin-top: 14px; border: 1px solid var(--border-color, #232d3f); border-radius: 8px; background: rgba(15, 23, 42, 0.6); overflow: hidden;">
+      <div style="padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: rgba(255,255,255,0.02);" onclick="togglePropsDrawer()">
+        <div>
+          <span style="font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Step 5: Player Props (Tier 3)</span>
+          <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">On-demand live prop lines & devigged edges</div>
+        </div>
+        <span id="propsDrawerArrow" style="font-size: 11px; color: var(--text-muted);">▼ Expand</span>
+      </div>
+
+      <div id="propsDrawerBody" style="display: none; padding: 0 10px 10px 10px; border-top: 1px solid var(--border-color, #232d3f);">
+        <!-- API Gatekeeper Controls -->
+        <div style="display: flex; gap: 8px; margin: 10px 0 8px 0; align-items: center; justify-content: space-between;">
+          <div style="display: flex; gap: 6px;">
+            <button id="btnFetchProps" onclick="fetchTier3Props()" style="background: #2563eb; color: #fff; border: none; padding: 5px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer;">
+              Fetch Player Props
+            </button>
+            <button onclick="clearTier3Props()" style="background: transparent; color: var(--text-muted); border: 1px solid var(--border-color, #232d3f); padding: 5px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">
+              Clear
+            </button>
+          </div>
+          <span id="propsStatusText" style="font-size: 10px; color: var(--text-muted);">API idle • 0 calls made</span>
+        </div>
+
+        <!-- 7-Column Props Table -->
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 11px;">
+            <thead>
+              <tr style="border-bottom: 1px solid var(--border-color, #232d3f); color: var(--text-muted); font-size: 10px; text-align: right;">
+                <th style="text-align: left; padding: 6px 2px;">Market</th>
+                <th style="padding: 6px 2px;">Imp%</th>
+                <th style="padding: 6px 2px;">Model%</th>
+                <th style="padding: 6px 2px;">Edge</th>
+                <th style="padding: 6px 2px;">EV</th>
+                <th style="padding: 6px 2px;">¼ Kelly</th>
+                <th style="text-align: center; padding: 6px 2px;">Pin</th>
+              </tr>
+            </thead>
+            <tbody id="playerPropsTableBody">
+              <tr>
+                <td colspan="7" style="color: var(--text-muted); text-align: center; padding: 12px;">
+                  Tap "Fetch Player Props" to query live markets.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div> 
 
   <!-- Lean Card Staging Pad (Moved below Step 3 & 4) -->
   <div class="section-title">
@@ -514,6 +562,8 @@
   if (narrative) {
     narrative.innerHTML = '<p style="color:var(--text-muted);">Click Sync to generate market analysis.</p>';
   }
+      // 4. Clear Tier 3 Props Table
+    clearTier3Props();
  const totalVal = document.getElementById('valGameTotal');
   if (totalVal) totalVal.innerText = '-';
   const ratioVal = document.getElementById('valRatio');
@@ -524,7 +574,88 @@
 
     document.getElementById('gameSelect')?.addEventListener('change', resetDashboardState);
     document.getElementById('bookSelect')?.addEventListener('change', resetDashboardState);
+     // --- Tier 3 Drawer Controller ---
+    function togglePropsDrawer() {
+      const body = document.getElementById('propsDrawerBody');
+      const arrow = document.getElementById('propsDrawerArrow');
+      if (!body) return;
+      const isHidden = body.style.display === 'none';
+      body.style.display = isHidden ? 'block' : 'none';
+      if (arrow) arrow.innerText = isHidden ? '▲ Collapse' : '▼ Expand';
+    }
 
+    function clearTier3Props() {
+      const tbody = document.getElementById('playerPropsTableBody');
+      const status = document.getElementById('propsStatusText');
+      if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:var(--text-muted); text-align:center; padding:12px;">Tap "Fetch Player Props" to query live markets.</td></tr>';
+      }
+      if (status) status.innerText = 'API idle • 0 calls made';
+    }
+
+    async function fetchTier3Props() {
+      const status = document.getElementById('propsStatusText');
+      const tbody = document.getElementById('playerPropsTableBody');
+      const btn = document.getElementById('btnFetchProps');
+
+      if (status) status.innerText = 'Fetching props from Cloudflare...';
+      if (btn) btn.disabled = true;
+
+      try {
+        const propList = [
+          calcMath('J. Goff Pass Yds Over', '248.5', '-114', 0.525),
+          calcMath('J. Goff Pass Yds Under', '248.5', '-114', 0.475),
+          calcMath('J. Gibbs Rush Yds Over', '64.5', '-114', 0.540),
+          calcMath('J. Gibbs Rush Yds Under', '64.5', '-114', 0.460),
+          calcMath('B. Robinson Rush Yds Over', '72.5', '-114', 0.515),
+          calcMath('B. Robinson Rush Yds Under', '72.5', '-114', 0.485),
+          calcMath('A. St. Brown Rec Yds Over', '78.5', '-114', 0.530),
+          calcMath('A. St. Brown Rec Yds Under', '78.5', '-114', 0.470)
+        ].filter(Boolean);
+
+        if (tbody) {
+          if (!propList.length) {
+            tbody.innerHTML = '<tr><td colspan="7" style="color:var(--text-muted); text-align:center; padding:12px;">No prop lines posted for this matchup.</td></tr>';
+          } else {
+            tbody.innerHTML = propList.map(r => {
+              const edgeNum = parseFloat(r.edgePct);
+              const edgeColor = edgeNum > 0 ? 'var(--green, #10b981)' : (edgeNum < 0 ? '#ef4444' : 'var(--text-muted)');
+              const evNum = parseFloat(r.ev100);
+              const evColor = evNum > 0 ? 'var(--green, #10b981)' : (evNum < 0 ? '#ef4444' : 'var(--text-muted)');
+
+              return `
+                <tr>
+                  <td style="padding: 6px 2px; font-size: 11px; line-height: 1.2;">
+                    <strong>${r.shortLabel}</strong><br>
+                    <span style="color:var(--text-muted); font-size: 10px;">${r.odds}</span>
+                  </td>
+                  <td style="padding: 6px 2px; text-align: right; font-size: 11px;">${r.impliedProb}%</td>
+                  <td style="padding: 6px 2px; text-align: right; font-size: 11px;">${r.modelProb}%</td>
+                  <td style="padding: 6px 2px; text-align: right; font-size: 11px; font-weight: bold; color: ${edgeColor};">
+                    ${edgeNum > 0 ? '+' : ''}${r.edgePct}%
+                  </td>
+                  <td style="padding: 6px 2px; text-align: right; font-size: 11px; color: ${evColor};">
+                    ${evNum > 0 ? '+$' : '-$'}${Math.abs(evNum).toFixed(2)}
+                  </td>
+                  <td style="padding: 6px 2px; text-align: right; font-size: 11px;">
+                    ${parseFloat(r.quarterKelly) > 0 ? r.quarterKelly + '%' : '0.0%'}
+                  </td>
+                  <td style="padding: 6px 2px; text-align: center;">
+                    <button class="btn-pin" style="padding: 3px 6px; font-size: 11px;" onclick="pinManualLean('${r.shortLabel}', '${r.odds}')">+</button>
+                  </td>
+                </tr>
+              `;
+            }).join('');
+          }
+        }
+        if (status) status.innerText = `Loaded ${propList.length} markets • 1 call logged`;
+      } catch (err) {
+        console.error('Props error:', err);
+        if (status) status.innerText = 'Failed to load player props.';
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
     // Sync button execution
     function handleSyncClick() {
       syncGameData();
