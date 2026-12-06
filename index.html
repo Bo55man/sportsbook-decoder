@@ -437,11 +437,18 @@
     const total1HProb = 0.505;
 
     const derivativeRows = [
-      calcMath(`${away} 1H TT Over`, a1H, '-114', away1HProb),
-      calcMath(`${home} 1H TT Over`, h1H, '-114', home1HProb),
-      calcMath(`Game 1H Total Over`, h1Line, '-110', total1HProb)
-    ].filter(Boolean);
+      // Away Team Total
+      calcMath(`${away} 1H Team Total Over`, a1H, '-114', away1HProb),
+      calcMath(`${away} 1H Team Total Under`, a1H, '-114', +(1 - away1HProb).toFixed(3)),
 
+      // Home Team Total
+      calcMath(`${home} 1H Team Total Over`, h1H, '-114', home1HProb),
+      calcMath(`${home} 1H Team Total Under`, h1H, '-114', +(1 - home1HProb).toFixed(3)),
+
+      // 1H Game Total
+      calcMath(`Game 1H Total Over`, h1Line, '-110', total1HProb),
+      calcMath(`Game 1H Total Under`, h1Line, '-110', +(1 - total1HProb).toFixed(3))
+    ].filter(Boolean);
     const derTable = document.getElementById('propsTable') || document.getElementById('propTable');
     if (derTable) {
       if (derivativeRows.length === 0) {
