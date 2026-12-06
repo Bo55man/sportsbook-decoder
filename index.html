@@ -602,16 +602,21 @@
       if (btn) btn.disabled = true;
 
       try {
-        const propList = [
-          { shortLabel: 'J. Goff Pass Yds Over 248.5', odds: '-114', impliedProb: '53.3', modelProb: '55.5', edgePct: '2.2', ev100: '4.18', quarterKelly: '1.2' },
-          { shortLabel: 'J. Goff Pass Yds Under 248.5', odds: '-114', impliedProb: '53.3', modelProb: '44.5', edgePct: '-8.8', ev100: '-16.74', quarterKelly: '0.0' },
-          { shortLabel: 'J. Gibbs Rush Yds Over 64.5', odds: '-114', impliedProb: '53.3', modelProb: '56.0', edgePct: '2.7', ev100: '5.13', quarterKelly: '1.4' },
-          { shortLabel: 'J. Gibbs Rush Yds Under 64.5', odds: '-114', impliedProb: '53.3', modelProb: '44.0', edgePct: '-9.3', ev100: '-17.69', quarterKelly: '0.0' },
-          { shortLabel: 'B. Robinson Rush Yds Over 72.5', odds: '-114', impliedProb: '53.3', modelProb: '54.5', edgePct: '1.2', ev100: '2.28', quarterKelly: '0.6' },
-          { shortLabel: 'B. Robinson Rush Yds Under 72.5', odds: '-114', impliedProb: '53.3', modelProb: '45.5', edgePct: '-7.8', ev100: '-14.84', quarterKelly: '0.0' },
-          { shortLabel: 'A. St. Brown Rec Yds Over 78.5', odds: '-114', impliedProb: '53.3', modelProb: '56.2', edgePct: '2.9', ev100: '5.51', quarterKelly: '1.5' },
-          { shortLabel: 'A. St. Brown Rec Yds Under 78.5', odds: '-114', impliedProb: '53.3', modelProb: '43.8', edgePct: '-9.5', ev100: '-18.07', quarterKelly: '0.0' }
-        ];
+        const gameSelect = document.getElementById('gameSelect');
+    const bookSelect = document.getElementById('bookSelect');
+    const selectedGame = gameSelect ? gameSelect.value : '';
+    const selectedBook = bookSelect ? bookSelect.value : 'fanduel';
+
+    if (!selectedGame) {
+      if (status) status.innerText = 'Select a matchup first.';
+      if (btn) btn.disabled = false;
+      return;
+    }
+
+    // Call Cloudflare Worker
+    const res = await fetch(`${PROXY_BASE}/props?game=${encodeURIComponent(selectedGame)}&book=${encodeURIComponent(selectedBook)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const propList = await res.json();
 
         if (tbody) {
           if (!propList.length) {
