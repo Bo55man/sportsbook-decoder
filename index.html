@@ -463,12 +463,35 @@
             };
           };
 
-          const marketRows = [
-            calcMath(`${away} Spread`, awaySpreadObj?.point, awaySpreadObj?.price, 0.518),
-            calcMath(`${home} Spread`, homeSpreadObj?.point, homeSpreadObj?.price, 0.482),
-            calcMath(`Game Total Over`, totalOver?.point, totalOver?.price, 0.505),
-            calcMath(`Game Total Under`, totalUnder?.point, totalUnder?.price, 0.495)
-          ].filter(Boolean);
+         // Dynamic pace derivation from game total
+const gTotal = parseFloat(totalOver?.point || 41.5);
+const isLowTotalGame = gTotal < 42.0;
+
+let overWinProb = 0.50;
+let underWinProb = 0.50;
+let awayCoverProb = 0.50;
+let homeCoverProb = 0.50;
+
+if (isLowTotalGame) {
+  // Low-total / defensive script: leans Under and favors home underdog cover
+  underWinProb = 0.528;
+  overWinProb = 0.472;
+  homeCoverProb = 0.519;
+  awayCoverProb = 0.481;
+} else if (gTotal > 47.0) {
+  // Shootout / high-pace script: leans Over and favors favorite separation
+  overWinProb = 0.525;
+  underWinProb = 0.475;
+  awayCoverProb = 0.515;
+  homeCoverProb = 0.485;
+}
+
+const marketRows = [
+  calcMath(`${away} Spread`, awayspreadObj?.point, awayspreadObj?.price, awayCoverProb),
+  calcMath(`${home} Spread`, homespreadObj?.point, homespreadObj?.price, homeCoverProb),
+  calcMath('Game Total Over', totalOver?.point, totalOver?.price, overWinProb),
+  calcMath('Game Total Under', totalUnder?.point, totalUnder?.price, underWinProb)
+].filter(Boolean);
 
           if (marketRows.length === 0) {
             gLTable.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted); text-align:center;">No posted lines for ${selectedBookKey.toUpperCase()} yet.</td></tr>`;
@@ -738,16 +761,17 @@ function renderPropsToDrawers(propsList) {
         <div style="padding: 6px 4px; border-bottom: 1px solid var(--border-color, #232d3f); display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
           <div>
             <div style="font-weight: 700; color: var(--text-main); font-size: 11px;">${r.shortLabel || r.label || 'Prop'}</div>
-            <div style="color: var(--text-muted); font-size: 10px;">Odds: ${r.odds || '-'} | Implied: ${r.impliedProb ? r.impliedProb + '%' : '-'}</div>
+            <div style="color: var(--text-muted); font-size: 10px;">Odds: ${r.odds || '-'} | Implied: ${r.impliedProb ? String(r.impliedProb).replace(/%/g, '') + '%' : '-'}</div>
           </div>
           <div style="display: flex; gap: 8px; align-items: center; text-align: right;">
             <div>
-              <div style="font-weight: 700; color: ${edgeColor};">${r.edgePct ? r.edgePct + '%' : (edgeNum ? edgeNum.toFixed(1) + '%' : '-')} Edge</div>
+              <div style="font-weight: 700; color: ${edgeColor};">${r.edgePct ? String(r.edgePct).replace(/%/g, '') + '%' : (edgeNum ? edgeNum.toFixed(1) + '%' : '-')} Edge</div>
               <div style="font-size: 10px; color: ${evColor};">EV: ${evSign}${Math.abs(evNum).toFixed(2)} | K: ${displayKelly}</div>
             </div>
             <button class="btn-pin" style="padding: 3px 6px; font-size: 10px; background: transparent; border: 1px solid var(--border-color, #232d3f); color: var(--text-main); border-radius: 4px; cursor: pointer;" onclick="pinManualLean('${(r.shortLabel || '').replace(/'/g, "\\'")}', '${r.odds || ''}')">+Pin</button>
           </div>
         </div>
+         
       `;
     }).join('');
   });
