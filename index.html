@@ -487,8 +487,8 @@ if (isLowTotalGame) {
 }
 
 const marketRows = [
-  calcMath(`${away} Spread`, awayspreadObj?.point, awayspreadObj?.price, awayCoverProb),
-  calcMath(`${home} Spread`, homespreadObj?.point, homespreadObj?.price, homeCoverProb),
+  calcMath(`${away} Spread`, awaySpreadObj?.point, awaySpreadObj?.price, awayCoverProb),
+  calcMath(`${home} Spread`, homeSpreadObj?.point, homeSpreadObj?.price, homeCoverProb),
   calcMath('Game Total Over', totalOver?.point, totalOver?.price, overWinProb),
   calcMath('Game Total Under', totalUnder?.point, totalUnder?.price, underWinProb)
 ].filter(Boolean);
