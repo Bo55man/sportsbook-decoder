@@ -794,7 +794,7 @@ function renderPropsToDrawers(propsList) {
   const edgeColor = calculatedEdge > 0 ? 'var(--green, #10b981)' : (calculatedEdge < 0 ? '#ef4444' : 'var(--text-muted)');
   const evColor = evVal > 0 ? 'var(--green, #10b981)' : (evVal < 0 ? '#ef4444' : 'var(--text-muted)');
   const evSign = evVal > 0 ? '+$' : '-$';
-     return '
+     return `
         <div style="padding: 6px 4px; border-bottom: 1px solid var(--border-color, #232d3f); display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
           <div>
             <div style="font-weight: 700; color: var(--text-main); font-size: 11px;">${r.shortLabel || r.label || 'Prop'}</div>
