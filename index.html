@@ -951,15 +951,88 @@ function renderPropsToDrawers(propsList) {
       window.speechSynthesis.speak(utter);
     }
 
+    const LEAN_STORAGE_KEY = 'scriptzone_lean_card';
+
+    function saveLeansToStorage() {
+      try {
+        localStorage.setItem(LEAN_STORAGE_KEY, JSON.stringify(pinnedLeans));
+      } catch (e) {
+        console.warn('Could not save leans to localStorage:', e);
+      }
+    }
+
+    function loadLeansFromStorage() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(LEAN_STORAGE_KEY) || '[]');
+        if (Array.isArray(saved) && saved.length) {
+          pinnedLeans = saved;
+        }
+      } catch (e) {
+        console.warn('Could not load leans from localStorage:', e);
+      }
+      renderLeanPad();
+    }
+
+    function evaluateLeanMath(title, rawOddsStr) {
+      const lower = title.toLowerCase();
+      const isOver = lower.includes('over');
+      const isUnder = lower.includes('under');
+      const gTotalVal = parseFloat(document.getElementById('valGameTotal')?.innerText) || 41.5;
+      const isDefensiveGame = gTotalVal < 42.0;
+      const isShootout = gTotalVal > 47.0;
+
+      let trueProb = 0.50;
+      if (lower.includes('pass') || lower.includes('rec') || lower.includes('total')) {
+        if (isDefensiveGame) trueProb = isUnder ? 0.535 : 0.465;
+        else if (isShootout) trueProb = isOver ? 0.530 : 0.470;
+      } else if (lower.includes('rush')) {
+        if (isDefensiveGame) trueProb = isOver ? 0.525 : 0.475;
+        else if (isShootout) trueProb = isUnder ? 0.515 : 0.485;
+      }
+
+      const rawOdds = parseInt(rawOddsStr, 10) || -110;
+      const impliedProb = rawOdds < 0
+        ? Math.abs(rawOdds) / (Math.abs(rawOdds) + 100)
+        : 100 / (rawOdds + 100);
+      const decimalOdds = rawOdds < 0
+        ? 1 + (100 / Math.abs(rawOdds))
+        : (rawOdds / 100) + 1;
+
+      const edgePct = (trueProb - impliedProb) * 100;
+      const b = decimalOdds - 1;
+      const evVal = (trueProb * b - (1 - trueProb)) * 100;
+      const fullKelly = ((b * trueProb) - (1 - trueProb)) / b;
+      const quarterKelly = fullKelly > 0 ? fullKelly * 0.25 * 100 : 0;
+
+      return { trueProb, impliedProb, decimalOdds, edgePct, evVal, quarterKelly };
+    }
+
     function pinLean(title, odds) {
-      // Prevent duplicates
       if (pinnedLeans.some(l => l.title === title)) return;
+
+      const cleanOdds = odds && odds !== '-' ? String(odds) : '-110';
+      const gameSelect = document.getElementById('gameSelect');
+      const matchup = gameSelect && gameSelect.selectedIndex >= 0
+        ? gameSelect.options[gameSelect.selectedIndex].text
+        : 'Active Matchup';
+
+      const math = evaluateLeanMath(title, cleanOdds);
 
       pinnedLeans.push({
         title,
-        odds: odds !== '-' ? odds : '-110',
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        odds: cleanOdds,
+        matchup,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        ...math
       });
+
+      saveLeansToStorage();
+      renderLeanPad();
+    }
+
+    function removeLean(title) {
+      pinnedLeans = pinnedLeans.filter(l => l.title !== title);
+      saveLeansToStorage();
       renderLeanPad();
     }
 
@@ -970,27 +1043,101 @@ function renderPropsToDrawers(propsList) {
         return;
       }
 
-      pad.innerHTML = pinnedLeans.map((l, i) => `
-        <div class="lean-card">
-          <div class="lean-top">
-            <span style="color:var(--green); font-weight:700;">STAGED STRAIGHT BET #${i + 1}</span>
-            <span style="color:#64748b;">${l.time}</span>
+      // Rank plays from highest straight-bet Edge % down to lowest
+      const ranked = [...pinnedLeans].sort((a, b) => (b.edgePct ?? -99) - (a.edgePct ?? -99));
+      const topPlay = ranked[0];
+      const topHasEdge = (topPlay.edgePct ?? 0) > 0;
+
+      // 1. Top Straight-Bet Value Callout (For Straight Bettors)
+      let summaryHtml = `
+        <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid ${topHasEdge ? 'rgba(16, 185, 129, 0.45)' : 'var(--border-color, #232d3f)'}; border-radius: 6px; padding: 10px; margin-bottom: 10px;">
+          <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.5px; color: ${topHasEdge ? 'var(--green, #10b981)' : 'var(--text-muted)'}; margin-bottom: 4px;">
+            ${topHasEdge ? '★ TOP STRAIGHT-BET VALUE PLAY' : 'STRAIGHT-BET VALUE RANKING (NO +EV EDGE YET)'}
           </div>
-          <div class="lean-market">${l.title}</div>
-          <div class="lean-metrics">
-            <span>Odds: <strong style="color:var(--sky);">${l.odds}</strong></span>
-            <span style="color:var(--green); font-weight:700;">Single Play</span>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <div style="font-size: 12px; font-weight: 700; color: var(--text-main);">${topPlay.title} (${topPlay.odds})</div>
+            <div style="font-size: 11px; font-weight: 700; color: ${topHasEdge ? 'var(--green, #10b981)' : '#ef4444'}; white-space: nowrap;">
+              ${topPlay.edgePct > 0 ? '+' : ''}${(topPlay.edgePct || 0).toFixed(1)}% Edge | K: ${(topPlay.quarterKelly || 0).toFixed(1)}%
+            </div>
           </div>
         </div>
-      `).join('');
+      `;
+
+      // 2. Parlay Builder & Correlation Guardrail (When 2+ Legs Staged)
+      if (ranked.length >= 2) {
+        const combinedDecimal = ranked.reduce((acc, l) => acc * (l.decimalOdds || 1.909), 1);
+        const parlayAmerican = combinedDecimal >= 2
+          ? `+${Math.round((combinedDecimal - 1) * 100)}`
+          : `${Math.round(-100 / (combinedDecimal - 1))}`;
+        const combinedImplied = (1 / combinedDecimal) * 100;
+        const combinedTrue = ranked.reduce((acc, l) => acc * (l.trueProb || 0.50), 1) * 100;
+        const parlayEdge = combinedTrue - combinedImplied;
+        const bParlay = combinedDecimal - 1;
+        const pParlay = combinedTrue / 100;
+        const fullParlayKelly = ((bParlay * pParlay) - (1 - pParlay)) / bParlay;
+        const qParlayKelly = fullParlayKelly > 0 ? (fullParlayKelly * 0.25 * 100).toFixed(2) : '0.00';
+
+        // Check if multiple legs come from the same game (SGP correlation tax warning)
+        const matchups = ranked.map(l => l.matchup).filter(Boolean);
+        const hasSameGame = new Set(matchups).size < matchups.length;
+        const parlayIsPlusEv = parlayEdge > 0;
+
+        summaryHtml += `
+          <div style="background: rgba(56, 189, 248, 0.07); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 6px; padding: 10px; margin-bottom: 10px; font-size: 11px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <span style="font-weight: 800; color: var(--sky, #38bdf8); letter-spacing: 0.4px;">PARLAY ANALYZER (${ranked.length}-LEG TICKET)</span>
+              <span style="font-weight: 800; color: var(--text-main);">Payout: ${parlayAmerican} (${combinedDecimal.toFixed(2)}x)</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; color: var(--text-muted); font-size: 10px; margin-bottom: 4px;">
+              <span>Model Win %: <strong style="color: var(--text-main);">${combinedTrue.toFixed(1)}%</strong> vs. Implied: <strong style="color: var(--text-main);">${combinedImplied.toFixed(1)}%</strong></span>
+              <span style="font-weight: 700; color: ${parlayIsPlusEv ? 'var(--green, #10b981)' : '#ef4444'};">
+                ${parlayEdge > 0 ? '+' : ''}${parlayEdge.toFixed(1)}% Edge | 1/4 K: ${qParlayKelly}%
+              </span>
+            </div>
+            ${hasSameGame ? `<div style="color: #fbbf24; font-size: 10px; margin-top: 4px;">⚠ Same-Game Parlay legs detected: sportsbooks apply extra correlation vig to SGP payouts.</div>` : ''}
+          </div>
+        `;
+      }
+
+      // 3. Individual Ranked Straight-Bet Cards
+      const cardsHtml = ranked.map((l, i) => {
+        const edge = l.edgePct ?? 0;
+        const kStake = l.quarterKelly ?? 0;
+        const isPos = edge > 0;
+        const escapedTitle = l.title.replace(/'/g, "\\'");
+
+        return `
+          <div class="lean-card" style="border-left: 3px solid ${isPos ? 'var(--green, #10b981)' : '#475569'};">
+            <div class="lean-top">
+              <span style="color:${isPos ? 'var(--green)' : 'var(--text-muted)'}; font-weight:700;">
+                #${i + 1} ${isPos ? 'STRAIGHT VALUE' : 'NEGATIVE EDGE'} • ${l.time}
+              </span>
+              <button onclick="removeLean('${escapedTitle}')" title="Remove play" style="background: transparent; border: none; color: #94a3b8; font-size: 14px; font-weight: 700; cursor: pointer; padding: 0 4px;">×</button>
+            </div>
+            <div class="lean-market">${l.title}</div>
+            <div class="lean-metrics">
+              <span>Odds: <strong style="color:var(--sky);">${l.odds}</strong></span>
+              <span style="color:${isPos ? 'var(--green)' : '#ef4444'}; font-weight:700;">
+                ${edge > 0 ? '+' : ''}${edge.toFixed(1)}% Edge | 1/4 K: ${kStake.toFixed(1)}%
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      pad.innerHTML = summaryHtml + cardsHtml;
     }
 
     function clearLeans() {
       pinnedLeans = [];
+      saveLeansToStorage();
       renderLeanPad();
     }
 
-    window.addEventListener('DOMContentLoaded', loadGames);
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLeansFromStorage();
+      loadGames();
+    });
   </script>
 </body>
 </html>
