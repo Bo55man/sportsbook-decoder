@@ -1040,8 +1040,49 @@ function renderPropsToDrawers(propsList) {
       return { trueProb, impliedProb, decimalOdds, edgePct, evVal, quarterKelly };
     }
 
+    function syncPinHighlights() {
+      if (!document.getElementById('pinHighlightStyle')) {
+        const style = document.createElement('style');
+        style.id = 'pinHighlightStyle';
+        style.textContent = `
+          .pinned-active {
+            background: rgba(16, 185, 129, 0.22) !important;
+            border-color: #10b981 !important;
+            color: #10b981 !important;
+            font-weight: 800 !important;
+          }
+          tr.row-pinned, .row-pinned {
+            background: rgba(16, 185, 129, 0.06) !important;
+            box-shadow: inset 3px 0 0 #10b981;
+          }
+        `;
+        document.head.appendChild(style);
+      }
+
+      const pinnedSet = new Set(pinnedLeans.map(l => l.title));
+
+      document.querySelectorAll('button[onclick*="pinLean("], button[onclick*="pinManualLean("]').forEach(btn => {
+        const handler = btn.getAttribute('onclick') || '';
+        const match = handler.match(/pin(?:Manual)?Lean\(\s*(['"])(.*?)\1/);
+        if (!match) return;
+
+        const playTitle = match[2].replace(/\\'/g, "'").replace(/\\"/g, '"');
+        const isPinned = pinnedSet.has(playTitle);
+        const isTier3 = btn.innerText.includes('Pin') || btn.innerText.includes('Pinned');
+
+        btn.classList.toggle('pinned-active', isPinned);
+        btn.innerText = isPinned ? (isTier3 ? '✓ Pinned' : '✓') : (isTier3 ? '+Pin' : '+');
+
+        const row = btn.closest('tr') || btn.parentElement;
+        if (row) row.classList.toggle('row-pinned', isPinned);
+      });
+    }
+
     function pinLean(title, odds) {
-      if (pinnedLeans.some(l => l.title === title)) return;
+      if (pinnedLeans.some(l => l.title === title)) {
+        removeLean(title);
+        return;
+      }
 
       const cleanOdds = odds && odds !== '-' ? String(odds) : '-110';
       const gameSelect = document.getElementById('gameSelect');
@@ -1093,6 +1134,7 @@ function renderPropsToDrawers(propsList) {
       if (!pinnedLeans.length) {
         activeLeanFilter = 'ALL';
         pad.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:8px;">No plays pinned yet. Pin plays below to stage a ticket.</div>';
+        syncPinHighlights();
         return;
       }
 
@@ -1247,7 +1289,8 @@ function renderPropsToDrawers(propsList) {
         `;
       }).join('');
 
-      pad.innerHTML = summaryHtml + cardsHtml;
+     pad.innerHTML = summaryHtml + cardsHtml;
+      syncPinHighlights();
     }
 
     function clearLeans() {
