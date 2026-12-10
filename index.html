@@ -951,7 +951,30 @@ function renderPropsToDrawers(propsList) {
       window.speechSynthesis.speak(utter);
     }
 
-    const LEAN_STORAGE_KEY = 'scriptzone_lean_card';
+   const LEAN_STORAGE_KEY = 'scriptzone_lean_card';
+    let activeLeanFilter = 'ALL';
+
+    function formatShortMatchup(fullMatchup) {
+      if (!fullMatchup || fullMatchup === 'Active Matchup') return 'ACTIVE GAME';
+      const abbrevs = {
+        'Arizona Cardinals': 'ARI', 'Atlanta Falcons': 'ATL', 'Baltimore Ravens': 'BAL',
+        'Buffalo Bills': 'BUF', 'Carolina Panthers': 'CAR', 'Chicago Bears': 'CHI',
+        'Cincinnati Bengals': 'CIN', 'Cleveland Browns': 'CLE', 'Dallas Cowboys': 'DAL',
+        'Denver Broncos': 'DEN', 'Detroit Lions': 'DET', 'Green Bay Packers': 'GB',
+        'Houston Texans': 'HOU', 'Indianapolis Colts': 'IND', 'Jacksonville Jaguars': 'JAX',
+        'Kansas City Chiefs': 'KC', 'Las Vegas Raiders': 'LV', 'Los Angeles Chargers': 'LAC',
+        'Los Angeles Rams': 'LAR', 'Miami Dolphins': 'MIA', 'Minnesota Vikings': 'MIN',
+        'New England Patriots': 'NE', 'New Orleans Saints': 'NO', 'New York Giants': 'NYG',
+        'New York Jets': 'NYJ', 'Philadelphia Eagles': 'PHI', 'Pittsburgh Steelers': 'PIT',
+        'San Francisco 49ers': 'SF', 'Seattle Seahawks': 'SEA', 'Tampa Bay Buccaneers': 'TB',
+        'Tennessee Titans': 'TEN', 'Washington Commanders': 'WAS'
+      };
+      let short = fullMatchup;
+      Object.entries(abbrevs).forEach(([team, abbr]) => {
+        short = short.replace(team, abbr);
+      });
+      return short.toUpperCase();
+    }
 
     function saveLeansToStorage() {
       try {
@@ -965,7 +988,10 @@ function renderPropsToDrawers(propsList) {
       try {
         const saved = JSON.parse(localStorage.getItem(LEAN_STORAGE_KEY) || '[]');
         if (Array.isArray(saved) && saved.length) {
-          pinnedLeans = saved;
+          pinnedLeans = saved.map(item => ({
+            inParlay: false,
+            ...item
+          }));
         }
       } catch (e) {
         console.warn('Could not load leans from localStorage:', e);
@@ -1022,11 +1048,30 @@ function renderPropsToDrawers(propsList) {
         title,
         odds: cleanOdds,
         matchup,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        inParlay: false,
         ...math
       });
 
       saveLeansToStorage();
+      renderLeanPad();
+    }
+
+    function toggleParlayLeg(title) {
+      pinnedLeans = pinnedLeans.map(l =>
+        l.title === title ? { ...l, inParlay: !l.inParlay } : l
+      );
+      saveLeansToStorage();
+      renderLeanPad();
+    }
+
+    function clearParlayChecks() {
+      pinnedLeans = pinnedLeans.map(l => ({ ...l, inParlay: false }));
+      saveLeansToStorage();
+      renderLeanPad();
+    }
+
+    function setLeanFilter(val) {
+      activeLeanFilter = val;
       renderLeanPad();
     }
 
@@ -1039,80 +1084,139 @@ function renderPropsToDrawers(propsList) {
     function renderLeanPad() {
       const pad = document.getElementById('leanPad');
       if (!pinnedLeans.length) {
+        activeLeanFilter = 'ALL';
         pad.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:8px;">No plays pinned yet. Pin plays below to stage a ticket.</div>';
         return;
       }
 
-      // Rank plays from highest straight-bet Edge % down to lowest
-      const ranked = [...pinnedLeans].sort((a, b) => (b.edgePct ?? -99) - (a.edgePct ?? -99));
-      const topPlay = ranked[0];
-      const topHasEdge = (topPlay.edgePct ?? 0) > 0;
+      // Build unique matchup list for the 13-game slate filter dropdown
+      const uniqueMatchups = [...new Set(pinnedLeans.map(l => l.matchup || 'Active Matchup'))];
+      if (activeLeanFilter !== 'ALL' && !uniqueMatchups.includes(activeLeanFilter)) {
+        activeLeanFilter = 'ALL';
+      }
 
-      // 1. Top Straight-Bet Value Callout (For Straight Bettors)
+      const visiblePlays = activeLeanFilter === 'ALL'
+        ? pinnedLeans
+        : pinnedLeans.filter(l => (l.matchup || 'Active Matchup') === activeLeanFilter);
+
+      // Rank visible plays from highest straight-bet Edge % down to lowest
+      const ranked = [...visiblePlays].sort((a, b) => (b.edgePct ?? -99) - (a.edgePct ?? -99));
+      const topPlay = ranked[0];
+      const topHasEdge = topPlay && (topPlay.edgePct ?? 0) > 0;
+
+      // 1. Slate Matchup Filter Bar (Top Controls)
+      const filterOptionsHtml = [
+        `<option value="ALL" ${activeLeanFilter === 'ALL' ? 'selected' : ''}>All Games (${pinnedLeans.length})</option>`,
+        ...uniqueMatchups.map(m => {
+          const count = pinnedLeans.filter(l => (l.matchup || 'Active Matchup') === m).length;
+          const label = `${formatShortMatchup(m)} (${count})`;
+          return `<option value="${m.replace(/"/g, '"')}" ${activeLeanFilter === m ? 'selected' : ''}>${label}</option>`;
+        })
+      ].join('');
+
       let summaryHtml = `
-        <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid ${topHasEdge ? 'rgba(16, 185, 129, 0.45)' : 'var(--border-color, #232d3f)'}; border-radius: 6px; padding: 10px; margin-bottom: 10px;">
-          <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.5px; color: ${topHasEdge ? 'var(--green, #10b981)' : 'var(--text-muted)'}; margin-bottom: 4px;">
-            ${topHasEdge ? '★ TOP STRAIGHT-BET VALUE PLAY' : 'STRAIGHT-BET VALUE RANKING (NO +EV EDGE YET)'}
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-            <div style="font-size: 12px; font-weight: 700; color: var(--text-main);">${topPlay.title} (${topPlay.odds})</div>
-            <div style="font-size: 11px; font-weight: 700; color: ${topHasEdge ? 'var(--green, #10b981)' : '#ef4444'}; white-space: nowrap;">
-              ${topPlay.edgePct > 0 ? '+' : ''}${(topPlay.edgePct || 0).toFixed(1)}% Edge | K: ${(topPlay.quarterKelly || 0).toFixed(1)}%
-            </div>
-          </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
+          <select onchange="setLeanFilter(this.value)" style="background: #0f172a; color: var(--text-main); border: 1px solid var(--border-color, #232d3f); border-radius: 6px; padding: 6px 8px; font-size: 11px; font-weight: 700; flex: 1;">
+            ${filterOptionsHtml}
+          </select>
+          <span style="font-size: 10px; color: var(--text-muted); white-space: nowrap;">Check legs for Parlay</span>
         </div>
       `;
 
-      // 2. Parlay Builder & Correlation Guardrail (When 2+ Legs Staged)
-      if (ranked.length >= 2) {
-        const combinedDecimal = ranked.reduce((acc, l) => acc * (l.decimalOdds || 1.909), 1);
+      // 2. Top Straight-Bet Value Callout
+      if (topPlay) {
+        summaryHtml += `
+          <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid ${topHasEdge ? 'rgba(16, 185, 129, 0.45)' : 'var(--border-color, #232d3f)'}; border-radius: 6px; padding: 10px; margin-bottom: 10px;">
+            <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.5px; color: ${topHasEdge ? 'var(--green, #10b981)' : 'var(--text-muted)'}; margin-bottom: 4px;">
+              ${topHasEdge ? '★ TOP STRAIGHT-BET VALUE PLAY' : 'STRAIGHT-BET VALUE RANKING (NO +EV EDGE YET)'}
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <div style="font-size: 12px; font-weight: 700; color: var(--text-main);">${topPlay.title} (${topPlay.odds})</div>
+              <div style="font-size: 11px; font-weight: 700; color: ${topHasEdge ? 'var(--green, #10b981)' : '#ef4444'}; white-space: nowrap;">
+                ${topPlay.edgePct > 0 ? '+' : ''}${(topPlay.edgePct || 0).toFixed(1)}% Edge | K: ${(topPlay.quarterKelly || 0).toFixed(1)}%
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // 3. Selective Parlay Analyzer (Evaluates ONLY Checked Legs Across All Games)
+      const parlayLegs = pinnedLeans.filter(l => l.inParlay);
+      if (parlayLegs.length >= 2) {
+        const combinedDecimal = parlayLegs.reduce((acc, l) => acc * (l.decimalOdds || 1.909), 1);
         const parlayAmerican = combinedDecimal >= 2
           ? `+${Math.round((combinedDecimal - 1) * 100)}`
           : `${Math.round(-100 / (combinedDecimal - 1))}`;
         const combinedImplied = (1 / combinedDecimal) * 100;
-        const combinedTrue = ranked.reduce((acc, l) => acc * (l.trueProb || 0.50), 1) * 100;
+        const combinedTrue = parlayLegs.reduce((acc, l) => acc * (l.trueProb || 0.50), 1) * 100;
         const parlayEdge = combinedTrue - combinedImplied;
         const bParlay = combinedDecimal - 1;
         const pParlay = combinedTrue / 100;
         const fullParlayKelly = ((bParlay * pParlay) - (1 - pParlay)) / bParlay;
         const qParlayKelly = fullParlayKelly > 0 ? (fullParlayKelly * 0.25 * 100).toFixed(2) : '0.00';
 
-        // Check if multiple legs come from the same game (SGP correlation tax warning)
-        const matchups = ranked.map(l => l.matchup).filter(Boolean);
-        const hasSameGame = new Set(matchups).size < matchups.length;
+        // Check for Same-Game overlap vs. independent cross-game legs
+        const matchups = parlayLegs.map(l => l.matchup).filter(Boolean);
+        const uniqueGamesInParlay = new Set(matchups).size;
+        const hasSameGame = uniqueGamesInParlay < matchups.length;
         const parlayIsPlusEv = parlayEdge > 0;
 
         summaryHtml += `
           <div style="background: rgba(56, 189, 248, 0.07); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 6px; padding: 10px; margin-bottom: 10px; font-size: 11px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-              <span style="font-weight: 800; color: var(--sky, #38bdf8); letter-spacing: 0.4px;">PARLAY ANALYZER (${ranked.length}-LEG TICKET)</span>
-              <span style="font-weight: 800; color: var(--text-main);">Payout: ${parlayAmerican} (${combinedDecimal.toFixed(2)}x)</span>
+              <span style="font-weight: 800; color: var(--sky, #38bdf8); letter-spacing: 0.4px;">
+                PARLAY ANALYZER (${parlayLegs.length}-LEG • ${uniqueGamesInParlay} ${uniqueGamesInParlay === 1 ? 'GAME' : 'GAMES'})
+              </span>
+              <button onclick="clearParlayChecks()" style="background: transparent; border: 1px solid rgba(56, 189, 248, 0.4); color: var(--sky, #38bdf8); border-radius: 4px; padding: 2px 6px; font-size: 10px; cursor: pointer;">Uncheck All</button>
             </div>
-            <div style="display: flex; justify-content: space-between; color: var(--text-muted); font-size: 10px; margin-bottom: 4px;">
-              <span>Model Win %: <strong style="color: var(--text-main);">${combinedTrue.toFixed(1)}%</strong> vs. Implied: <strong style="color: var(--text-main);">${combinedImplied.toFixed(1)}%</strong></span>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span style="font-weight: 800; color: var(--text-main);">Payout: ${parlayAmerican} (${combinedDecimal.toFixed(2)}x)</span>
               <span style="font-weight: 700; color: ${parlayIsPlusEv ? 'var(--green, #10b981)' : '#ef4444'};">
-                ${parlayEdge > 0 ? '+' : ''}${parlayEdge.toFixed(1)}% Edge | 1/4 K: ${qParlayKelly}%
+                ${parlayEdge > 0 ? '+' : ''}${parlayEdge.toFixed(2)}% Edge | 1/4 K: ${qParlayKelly}%
               </span>
             </div>
-            ${hasSameGame ? `<div style="color: #fbbf24; font-size: 10px; margin-top: 4px;">⚠ Same-Game Parlay legs detected: sportsbooks apply extra correlation vig to SGP payouts.</div>` : ''}
+            <div style="color: var(--text-muted); font-size: 10px;">
+              Model Win %: <strong style="color: var(--text-main);">${combinedTrue.toFixed(2)}%</strong> vs. Implied: <strong style="color: var(--text-main);">${combinedImplied.toFixed(2)}%</strong>
+            </div>
+            ${hasSameGame
+              ? `<div style="color: #fbbf24; font-size: 10px; margin-top: 5px;">⚠ Same-Game legs included: sportsbooks apply extra SGP correlation vig to payouts.</div>`
+              : `<div style="color: var(--green, #10b981); font-size: 10px; margin-top: 5px;">✓ Cross-game independent legs (no SGP correlation tax).</div>`
+            }
+          </div>
+        `;
+      } else if (parlayLegs.length === 1) {
+        summaryHtml += `
+          <div style="background: rgba(56, 189, 248, 0.05); border: 1px dashed rgba(56, 189, 248, 0.35); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; font-size: 11px; color: var(--sky, #38bdf8); display: flex; justify-content: space-between; align-items: center;">
+            <span>1 leg selected for parlay — check 1+ more leg (same game or another game) to price ticket.</span>
+            <button onclick="clearParlayChecks()" style="background: transparent; border: none; color: var(--text-muted); font-size: 10px; cursor: pointer; text-decoration: underline;">Clear</button>
           </div>
         `;
       }
 
-      // 3. Individual Ranked Straight-Bet Cards
+      // 4. Individual Ranked Straight-Bet Cards (No Timestamps — Matchup Badge + Parlay Checkbox)
       const cardsHtml = ranked.map((l, i) => {
         const edge = l.edgePct ?? 0;
         const kStake = l.quarterKelly ?? 0;
         const isPos = edge > 0;
         const escapedTitle = l.title.replace(/'/g, "\\'");
+        const shortGame = formatShortMatchup(l.matchup);
 
         return `
-          <div class="lean-card" style="border-left: 3px solid ${isPos ? 'var(--green, #10b981)' : '#475569'};">
-            <div class="lean-top">
-              <span style="color:${isPos ? 'var(--green)' : 'var(--text-muted)'}; font-weight:700;">
-                #${i + 1} ${isPos ? 'STRAIGHT VALUE' : 'NEGATIVE EDGE'} • ${l.time}
-              </span>
-              <button onclick="removeLean('${escapedTitle}')" title="Remove play" style="background: transparent; border: none; color: #94a3b8; font-size: 14px; font-weight: 700; cursor: pointer; padding: 0 4px;">×</button>
+          <div class="lean-card" style="border-left: 3px solid ${l.inParlay ? 'var(--sky, #38bdf8)' : (isPos ? 'var(--green, #10b981)' : '#475569')};">
+            <div class="lean-top" style="align-items: center;">
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: ${l.inParlay ? 'var(--sky, #38bdf8)' : 'var(--text-muted)'}; font-size: 10px; font-weight: 700; background: rgba(15, 23, 42, 0.7); padding: 2px 6px; border-radius: 4px; border: 1px solid ${l.inParlay ? 'rgba(56, 189, 248, 0.5)' : 'var(--border-color, #232d3f)'};">
+                  <input type="checkbox" ${l.inParlay ? 'checked' : ''} onchange="toggleParlayLeg('${escapedTitle}')" style="accent-color: #38bdf8; cursor: pointer; margin: 0;">
+                  PARLAY
+                </label>
+                <span style="background: rgba(148, 163, 184, 0.14); color: #cbd5e1; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700;">
+                  ${shortGame}
+                </span>
+                <span style="color:${isPos ? 'var(--green)' : 'var(--text-muted)'}; font-weight:700; font-size: 10px;">
+                  #${i + 1} ${isPos ? 'VALUE' : 'LOW EDGE'}
+                </span>
+              </div>
+              <button onclick="removeLean('${escapedTitle}')" title="Remove play" style="background: transparent; border: none; color: #94a3b8; font-size: 15px; font-weight: 700; cursor: pointer; padding: 0 4px;">×</button>
             </div>
             <div class="lean-market">${l.title}</div>
             <div class="lean-metrics">
@@ -1130,6 +1234,7 @@ function renderPropsToDrawers(propsList) {
 
     function clearLeans() {
       pinnedLeans = [];
+      activeLeanFilter = 'ALL';
       saveLeansToStorage();
       renderLeanPad();
     }
