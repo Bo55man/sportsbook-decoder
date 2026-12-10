@@ -1088,7 +1088,7 @@ function renderPropsToDrawers(propsList) {
       renderLeanPad();
     }
 
-    function renderLeanPad() {
+   function renderLeanPad() {
       const pad = document.getElementById('leanPad');
       if (!pinnedLeans.length) {
         activeLeanFilter = 'ALL';
@@ -1096,24 +1096,36 @@ function renderPropsToDrawers(propsList) {
         return;
       }
 
+      const parlayLegs = pinnedLeans.filter(l => l.inParlay);
+
       // Build unique matchup list for the 13-game slate filter dropdown
       const uniqueMatchups = [...new Set(pinnedLeans.map(l => l.matchup || 'Active Matchup'))];
-      if (activeLeanFilter !== 'ALL' && !uniqueMatchups.includes(activeLeanFilter)) {
+      if (activeLeanFilter === 'PARLAY' && !parlayLegs.length) {
+        activeLeanFilter = 'ALL';
+      } else if (activeLeanFilter !== 'ALL' && activeLeanFilter !== 'PARLAY' && !uniqueMatchups.includes(activeLeanFilter)) {
         activeLeanFilter = 'ALL';
       }
 
-      const visiblePlays = activeLeanFilter === 'ALL'
-        ? pinnedLeans
-        : pinnedLeans.filter(l => (l.matchup || 'Active Matchup') === activeLeanFilter);
+      let visiblePlays = pinnedLeans;
+      if (activeLeanFilter === 'PARLAY') {
+        visiblePlays = parlayLegs;
+      } else if (activeLeanFilter !== 'ALL') {
+        visiblePlays = pinnedLeans.filter(l => (l.matchup || 'Active Matchup') === activeLeanFilter);
+      }
 
       // Rank visible plays from highest straight-bet Edge % down to lowest
       const ranked = [...visiblePlays].sort((a, b) => (b.edgePct ?? -99) - (a.edgePct ?? -99));
       const topPlay = ranked[0];
       const topHasEdge = topPlay && (topPlay.edgePct ?? 0) > 0;
 
-      // 1. Slate Matchup Filter Bar (Top Controls)
+      // 1. Slate Matchup & Checked Parlay Filter Bar (Top Controls)
+      const parlayOptionHtml = parlayLegs.length
+        ? `<option value="PARLAY" ${activeLeanFilter === 'PARLAY' ? 'selected' : ''}>Checked Parlay Legs (${parlayLegs.length})</option>`
+        : '';
+
       const filterOptionsHtml = [
         `<option value="ALL" ${activeLeanFilter === 'ALL' ? 'selected' : ''}>All Games (${pinnedLeans.length})</option>`,
+        parlayOptionHtml,
         ...uniqueMatchups.map(m => {
           const count = pinnedLeans.filter(l => (l.matchup || 'Active Matchup') === m).length;
           const label = `${formatShortMatchup(m)} (${count})`;
@@ -1148,7 +1160,6 @@ function renderPropsToDrawers(propsList) {
       }
 
       // 3. Selective Parlay Analyzer (Evaluates ONLY Checked Legs Across All Games)
-      const parlayLegs = pinnedLeans.filter(l => l.inParlay);
       if (parlayLegs.length >= 2) {
         const combinedDecimal = parlayLegs.reduce((acc, l) => acc * (l.decimalOdds || 1.909), 1);
         const parlayAmerican = combinedDecimal >= 2
