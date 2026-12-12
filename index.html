@@ -1073,7 +1073,7 @@ function renderPropsToDrawers(propsList) {
         btn.classList.toggle('pinned-active', isPinned);
         btn.innerText = isPinned ? (isTier3 ? '✓ Pinned' : '✓') : (isTier3 ? '+Pin' : '+');
 
-        const row = btn.closest('tr') || btn.parentElement;
+        const row = btn.closest('tr') || btn.parentElement.parentElement;
         if (row) row.classList.toggle('row-pinned', isPinned);
       });
     }
