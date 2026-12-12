@@ -915,48 +915,93 @@ function renderPropsToDrawers(propsList) {
       let awayTeamTotalNote = (away1HUnder && away1HUnder.line !== '-') ? `${away} first half team total is set at ${away1HUnder.line} with the under priced at ${away1HUnder.odds}. ` : "";
       let homeTeamTotalNote = (home1HUnder && home1HUnder.line !== '-') ? `${home} first half total is set at ${home1HUnder.line}. ` : "";
 
-      // Synthesized Narrative to be Spoken
-      currentSpeechText = `${away} at ${home}. ${paceSummary} ${awayTeamTotalNote} ${homeTeamTotalNote} Mathematical lean favors straight single exposure on the First Half Under.`;
+      // Synthesized Narrative to be Spoken (instant math fallback while Gemini 4 Neon loads)
+        const fallbackSpeech = `${away} at ${home}. ${paceSummary} ${awayTeamTotalNote} ${homeTeamTotalNote} Mathematical lean favors straight single exposure on the First Half structure.`;
+        currentSpeechText = fallbackSpeech;
 
-      document.getElementById('decodeNarrative').innerHTML = `
-        <p style="margin-bottom:8px;">${paceSummary}</p>
-        <p style="color:#94a3b8; font-size:13px;">${awayTeamTotalNote} ${homeTeamTotalNote}</p>
-      `;
-    }
+        const narrativeEl = document.getElementById('decodeNarrative');
+        narrativeEl.innerHTML = `
+          <p style="margin-bottom:8px;">${paceSummary}</p>
+          <p style="color:#94a3b8; font-size:13px; margin-bottom:10px;">${awayTeamTotalNote} ${homeTeamTotalNote}</p>
+          <p id="aiNeonBreakdown" style="color:#38bdf8; font-size:13.5px; line-height:1.5;">Decoding live matchup script with Gemini 4 Neon...</p>
+        `;
 
-    // Android-Friendly Voice Engine
-    function speakNarrative() {
-      if (!('speechSynthesis' in window)) {
-        alert("Text-to-speech is not supported on this browser.");
-        return;
+        // Fetch live Gemini 4 Neon narrative from Cloudflare Worker
+        const workerBase = typeof WORKER_URL !== 'undefined' ? WORKER_URL : 'https://sportsbook-decoder-proxy.rpdsr66.workers.dev';
+        const game1HStr = (game1HOver && game1HOver.line !== '-') ? `${game1HOver.line}` : '';
+
+        fetch(`${workerBase}/api/narrate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            matchup: `${away} @ ${home}`,
+            total: gTotalLine ? String(gTotalLine) : '',
+            firstHalfTotal: game1HStr,
+            firstHalfRatio: `${ratio}%`
+          })
+        })
+          .then(res => res.ok ? res.json() : Promise.reject(res.status))
+          .then(data => {
+            if (data && data.narrative) {
+              currentSpeechText = data.narrative;
+              const aiBox = document.getElementById('aiNeonBreakdown');
+              if (aiBox) {
+                aiBox.style.color = '#e2e8f0';
+                aiBox.innerText = data.narrative;
+              }
+            }
+          })
+          .catch(err => {
+            console.warn('Gemini 4 Neon fallback active:', err);
+            const aiBox = document.getElementById('aiNeonBreakdown');
+            if (aiBox) aiBox.remove();
+          });
       }
 
-      window.speechSynthesis.cancel();
+      // Gemini 3.8 Flash-Lite TTS Voice Engine (with browser fallback)
+      let currentAudioPlayer = null;
+      async function speakNarrative() {
+        if (!currentSpeechText) return;
+        const btn = document.querySelector('.btn-voice');
+        const originalLabel = btn ? btn.innerHTML : '🔊 Read Analysis Aloud';
 
-      const utter = new SpeechSynthesisUtterance(currentSpeechText);
-      utter.rate = 0.92;
-      utter.pitch = 0.75; // Lower pitch drops the tone significantly into a baritone range
-      utter.volume = 1.0;
+        try {
+          if (currentAudioPlayer) {
+            currentAudioPlayer.pause();
+            currentAudioPlayer = null;
+          }
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          if (btn) btn.innerHTML = '⏳ Generating Voice...';
 
-      const voices = window.speechSynthesis.getVoices();
+          const workerBase = typeof WORKER_URL !== 'undefined' ? WORKER_URL : 'https://sportsbook-decoder-proxy.rpdsr66.workers.dev';
+          const res = await fetch(`${workerBase}/api/tts`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: currentSpeechText, voice: 'Charon' })
+          });
 
-      // Priority filter targeting Android / Chrome male speech engines
-      const maleVoice = voices.find(v =>
-        v.lang.startsWith('en') &&
-        (v.name.toLowerCase().includes('male') ||
-         v.name.includes('David') ||
-         v.name.includes('Guy') ||
-         v.name.toLowerCase().includes('baritone') ||
-         v.name.includes('en-us-x-sfg-male') ||
-         v.name.includes('en-US-Standard-B') ||
-         v.name.includes('en-US-Standard-D') ||
-         v.name.includes('en-us-x-tpd-local'))
-      ) || voices.find(v => v.lang.startsWith('en') && !v.name.toLowerCase().includes('female') && !v.name.toLowerCase().includes('zira'));
+          if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
 
-      if (maleVoice) utter.voice = maleVoice;
-
-      window.speechSynthesis.speak(utter);
-    }
+          const audioBlob = await res.blob();
+          const audioUrl = URL.createObjectURL(audioBlob);
+          currentAudioPlayer = new Audio(audioUrl);
+          currentAudioPlayer.onended = () => {
+            if (btn) btn.innerHTML = originalLabel;
+            URL.revokeObjectURL(audioUrl);
+          };
+          if (btn) btn.innerHTML = '🔊 Playing...';
+          await currentAudioPlayer.play();
+        } catch (err) {
+          console.warn('Falling back to device TTS:', err);
+          if (btn) btn.innerHTML = originalLabel;
+          if ('speechSynthesis' in window) {
+            const utter = new SpeechSynthesisUtterance(currentSpeechText);
+            utter.rate = 0.92;
+            utter.pitch = 0.75;
+            window.speechSynthesis.speak(utter);
+          }
+        }
+      }
 
    const LEAN_STORAGE_KEY = 'scriptzone_lean_card';
     let activeLeanFilter = 'ALL';
