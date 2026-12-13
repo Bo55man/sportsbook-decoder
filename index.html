@@ -1,285 +1,343 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Sportsbook Decoder & Lean Card</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ScriptZone — Commercial Sports Analytics</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'accent-blue': '#3B82F6',
+            'accent-cyan': '#38BDF8',
+            'positive': '#22C55E',
+            'positive-surface': '#0F291E',
+            'negative': '#F87171',
+            'negative-surface': '#2D1519',
+            'dark-primary': '#B4C5FF',
+            'dark-on-primary': '#002A78',
+            'dark-primary-container': '#2563EB',
+            'dark-on-primary-container': '#EEEFFF',
+            'dark-surface': '#11131B',
+            'dark-surface-container-lowest': '#0C0E16',
+            'dark-surface-container-low': '#191B23',
+            'dark-surface-container': '#1D1F27',
+            'dark-surface-container-high': '#282A32',
+            'dark-surface-container-highest': '#32343D',
+            'dark-on-surface': '#E1E2ED',
+            'dark-on-surface-variant': '#C3C6D7',
+            'dark-outline': '#8D90A0',
+            'dark-outline-variant': '#434655',
+          },
+          fontFamily: {
+            'display': ['"Alata"', 'sans-serif'],
+            'headline': ['"Alata"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Spline Sans Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <style>
-    :root {
-      --bg: #0b0f17;
-      --card-bg: #141b26;
-      --border: #232f3e;
-      --text-main: #f0f4f8;
-      --text-muted: #8b9bb4;
-      --accent: #2563eb;
-      --green: #10b981;
-      --sky: #38bdf8;
-      --gold: #f59e0b;
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
     }
-
-    /* Collapsible Prop Drawers */
-    .drawer-container {
+    summary::-webkit-details-marker { display: none; }
+    .pinned-active {
+      background: #0F291E !important;
+      border-color: rgba(34, 197, 94, 0.7) !important;
+      color: #22C55E !important;
+      font-weight: 700 !important;
+    }
+    .side-pinned {
+      background: rgba(34, 197, 94, 0.06) !important;
+    }
+    .lean-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 10px;
+    }
+    .lean-card {
+      background: #191B23;
+      border: 1px solid #434655;
+      border-radius: 10px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      margin-top: 14px;
+      gap: 8px;
     }
-    .prop-drawer {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      overflow: hidden;
-    }
-    .drawer-header {
-      width: 100%;
+    .lean-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 10px 14px;
-      background: #0b0f17;
-      color: var(--text-main);
-      font-weight: 600;
-      font-size: 13px;
-      border: none;
-      cursor: pointer;
-    }
-    .drawer-badge {
-      background: var(--accent);
-      color: #fff;
-      font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 10px;
-      margin-left: 6px;
-    }
-    .drawer-content {
-      display: none;
-      padding: 6px 10px;
-    }
-    .drawer-content.open {
-      display: block;
-    }
-    .drawer-icon {
       font-size: 11px;
     }
-    .empty-drawer-msg {
-      color: var(--text-muted);
-      font-size: 12px;
-      padding: 6px 2px;
+    .lean-market {
+      font-size: 15px;
+      font-weight: 700;
+      color: #EEEFFF;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text-main); padding: 12px; font-size: 14px; }
-    
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    h1 { font-size: 18px; font-weight: 800; color: #fff; }
-    .badge { font-size: 11px; background: #1e293b; color: #94a3b8; padding: 3px 8px; border-radius: 12px; border: 1px solid var(--border); }
-
-    .control-panel { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
-    .row { display: flex; gap: 8px; align-items: center; }
-    select, button { height: 42px; border-radius: 6px; border: 1px solid var(--border); background: #0f1521; color: var(--text-main); font-size: 14px; padding: 0 12px; outline: none; }
-    select { flex: 1; }
-    button { background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; border: none; padding: 0 16px; }
-
-    /* The Main Decoder Narrative Box */
-    .decode-box { background: #0f172a; border: 1.5px solid #2563eb; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
-    .decode-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .decode-title { color: var(--sky); font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .decode-narrative { font-size: 14px; color: #e2e8f0; line-height: 1.5; margin-bottom: 12px; }
-    .btn-voice { background: #1e293b; color: #38bdf8; border: 1px solid #334155; font-size: 13px; font-weight: 700; padding: 8px 14px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-
-    /* Metrics Strip inside Decode Box */
-    .metrics-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: #070a10; padding: 8px; border-radius: 6px; font-size: 12px; text-align: center; }
-    .metric-item span { display: block; color: var(--text-muted); font-size: 10px; margin-bottom: 2px; }
-    .metric-item strong { font-size: 14px; color: #fff; }
-
-    /* Lean Card Pad */
-    .section-title { font-size: 13px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin: 14px 0 6px 0; display: flex; justify-content: space-between; align-items: center; }
-    .lean-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; margin-bottom: 14px; }
-    .lean-card { background: var(--card-bg); border-left: 4px solid var(--green); border-radius: 6px; padding: 10px; border-top: 1px solid var(--border); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
-    .lean-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
-    .lean-market { font-size: 14px; font-weight: 700; color: #fff; }
-    .lean-metrics { display: flex; justify-content: space-between; background: #0c111a; padding: 6px 8px; border-radius: 4px; font-size: 12px; }
-
-    /* Tables */
-    .table-container { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; width: 100%; overflow-x: hidden; margin-bottom: 14px; }
-    table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; font-size: 12px; }
-    th { background: #0f1521; color: var(--text-muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: normal; }
-    td { padding: 9px 10px; border-bottom: 1px solid #1a2333; white-space: normal; word-break: break-word; }
-    tr:last-child td { border-bottom: none; }
-    .btn-pin { background: #1e293b; color: var(--sky); border: 1px solid #334155; font-size: 11px; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
-
-    /* Compact Mobile Layout for Step 1 & 2 Table */
-    .step12-table th { font-size: 10px; padding: 6px 3px; line-height: 1.15; }
-    .step12-table td { font-size: 10.5px; padding: 6px 3px; vertical-align: middle; }
-    .step12-table .col-market { width: 28%; text-align: left; }
-    .step12-table .col-num { width: 12.6%; text-align: right; }
-    .step12-table .col-pin { width: 9%; text-align: center; }
-    .step12-table td.num-cell { text-align: right; font-variant-numeric: tabular-nums; }
-    .step12-table .market-stack { display: flex; flex-direction: column; gap: 2px; line-height: 1.2; }
-    .step12-table .market-name { font-weight: 700; color: #fff; font-size: 10.5px; }
-    .step12-table .market-odds { color: var(--text-muted); font-size: 10px; }
-    .btn-pin-compact { background: #1e293b; color: var(--sky); border: 1px solid #334155; font-size: 12px; font-weight: 700; padding: 2px 6px; min-width: 24px; height: 24px; line-height: 1; border-radius: 4px; cursor: pointer; }
+    .lean-metrics {
+      display: flex;
+      justify-content: space-between;
+      background: #0C0E16;
+      border: 1px solid #282A32;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-family: "Spline Sans Mono", monospace;
+    }
   </style>
 </head>
-<body>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-dark-primary-container selection:text-dark-on-primary-container">
+  <div class="min-h-screen w-full bg-dark-surface flex flex-col">
 
-  <header>
-    <h1>SPORTSBOOK DECODER</h1>
-    <div class="badge">CF Proxy: Active</div>
-  </header>
-
-  <div class="control-panel">
-    <div class="row" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-      <select id="gameSelect" style="flex: 2; min-width: 200px;">
-        <option value="">Matchup</option>
-      </select>
-      <select id="bookSelect" style="flex: 1; min-width: 140px;">
-        <option value="" disabled selected>Sportsbook</option>
-        <option value="fanduel">FanDuel</option>
-        <option value="draftkings">DraftKings</option>
-        <option value="betmgm">BetMGM</option>
-        <option value="caesars">Caesars</option>
-        <option value="pointsbetus">PointsBet (Fanatics)</option>
-      </select>
-      <button id="btnSync" onclick="handleSyncClick()">Sync</button>
-    </div>
-  </div>
-
-  <!-- The Core Spoken Decoder Engine -->
-  <div class="decode-box" id="decodeSection" style="display:none;">
-    <div class="decode-header">
-      <span class="decode-title" id="decodeTitle">MARKET DECODER</span>
-      <button class="btn-voice" onclick="speakNarrative()">🔊 Read Analysis Aloud</button>
-    </div>
-    
-    <div class="metrics-bar" id="metricsBar" style="margin-bottom:10px;">
-      <div class="metric-item">
-        <span>GAME TOTAL</span>
-        <strong id="valGameTotal">-</strong>
-      </div>
-      <div class="metric-item">
-        <span>1H RATIO</span>
-        <strong id="valRatio">-</strong>
-      </div>
-      <div class="metric-item">
-        <span>PACE READ</span>
-        <strong id="valPace" style="color:var(--sky);">-</strong>
-      </div>
-    </div>
-
-    <div class="decode-narrative" id="decodeNarrative">
-      Select a game to generate the market analysis.
-    </div>
-  </div>
-
-  <!-- Step 1 & 2: Totals and Pace Structure -->
-  <div class="section-title">Step 1 & 2: Pace, Halves & Game Lines</div>
-  <div class="table-container">
-    <table class="step12-table">
-      <thead>
-        <tr>
-          <th class="col-market">Market</th>
-          <th class="col-num">Imp%</th>
-          <th class="col-num">Model%</th>
-          <th class="col-num">Edge</th>
-          <th class="col-num">EV</th>
-          <th class="col-num">¼ Kelly</th>
-          <th class="col-pin">Pin</th>
-        </tr>
-      </thead>
-      <tbody id="gameLinesTable">
-        <tr><td colspan="7" style="color:var(--text-muted); text-align:center;">Select matchup and sportsbook, then click Sync.</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <!-- Step 3 & 4: Key Derivative Lines (Tier 2) -->
-<div class="section-title">Step 3 & 4: Key Derivative Lines (Tier 2)</div>
-<div class="table-container">
-  <table style="width: 100%; table-layout: fixed; border-collapse: collapse;">
-    <thead>
-      <tr>
-        <th style="padding: 6px 2px; text-align: left; font-size: 11px;">Market</th>
-        <th style="padding: 6px 2px; text-align: right; font-size: 11px;">Imp%</th>
-        <th style="padding: 6px 2px; text-align: right; font-size: 11px;">Model%</th>
-        <th style="padding: 6px 2px; text-align: right; font-size: 11px;">Edge</th>
-        <th style="padding: 6px 2px; text-align: right; font-size: 11px;">EV</th>
-        <th style="padding: 6px 2px; text-align: right; font-size: 11px;">¼ Kelly</th>
-        <th style="padding: 6px 2px; text-align: center; font-size: 11px;">Pin</th>
-      </tr>
-    </thead>
-    <tbody id="propsTable">
-      <tr><td colspan="7" style="color:var(--text-muted); text-align:center; padding:12px;">Sync a matchup to decode derivatives.</td></tr>
-    </tbody>
-  </table>
-</div>
-  <!-- STEP 5: PLAYER PROPS (TIER 3) -->
-    <div style="margin-top: 14px; border: 1px solid var(--border-color, #232d3f); border-radius: 8px; background: rgba(15, 23, 42, 0.6); overflow: hidden;">
-      <div style="padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: rgba(255,255,255,0.02);" onclick="togglePropsDrawer()">
-        <div>
-          <span style="font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Step 5: Player Props (Tier 3)</span>
-          <div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">On-demand live prop lines & devigged edges</div>
+    <!-- Top Commercial Header -->
+    <header class="w-full bg-dark-surface-container-lowest border-b border-dark-outline-variant/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-md bg-dark-primary-container border border-accent-blue flex items-center justify-center shadow-[0_0_16px_rgba(59,130,246,0.35)]">
+            <span class="material-symbols-outlined text-dark-on-primary-container text-xl" aria-hidden="true">query_stats</span>
+          </div>
+          <div class="flex items-baseline gap-2.5">
+            <h1 class="font-display text-[26px] sm:text-[28px] text-dark-on-surface tracking-wider uppercase leading-none font-bold">SCRIPTZONE</h1>
+            <span class="font-label text-[11px] font-semibold uppercase tracking-widest px-2 py-0.5 rounded bg-dark-surface-container-high text-dark-primary border border-dark-outline-variant">PRO</span>
+          </div>
         </div>
-        <span id="propsDrawerArrow" style="font-size: 11px; color: var(--text-muted);">▼ Expand</span>
-      </div>
 
-      <div id="propsDrawerBody" style="display: none; padding: 0 10px 10px 10px; border-top: 1px solid var(--border-color, #232d3f);">
-        <!-- API Gatekeeper Controls -->
-        <div style="display: flex; gap: 8px; margin: 10px 0 8px 0; align-items: center; justify-content: space-between;">
-          <div style="display: flex; gap: 6px;">
-            <button id="btnFetchProps" onclick="fetchTier3Props()" style="background: #2563eb; color: #fff; border: none; padding: 5px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; cursor: pointer;">
-              Fetch Player Props
-            </button>
-            <button onclick="clearTier3Props()" style="background: transparent; color: var(--text-muted); border: 1px solid var(--border-color, #232d3f); padding: 5px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;">
-              Clear
+        <div class="flex items-center gap-3">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-positive-surface border border-positive/40">
+            <span class="w-2 h-2 rounded-full bg-positive" aria-hidden="true"></span>
+            <span class="font-label text-xs font-semibold text-positive tracking-wide">Live Odds Ready</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
+
+      <!-- Matchup, Sportsbook & Sync Control Bar -->
+      <section aria-label="Market Filters and Sync" class="w-full rounded-xl bg-dark-surface-container-low border border-dark-outline-variant p-4">
+        <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_auto] items-end gap-4">
+
+          <!-- Matchup Dropdown -->
+          <label class="flex flex-col gap-1.5 w-full">
+            <span class="font-label text-[11px] font-bold text-dark-primary uppercase tracking-wider">MATCHUP</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-3 text-accent-blue text-lg pointer-events-none" aria-hidden="true">sports_football</span>
+              <select id="gameSelect" class="w-full pl-10 pr-9 py-2.5 rounded-lg bg-dark-surface-container-lowest text-dark-on-surface font-body text-[15px] font-medium border border-accent-blue/80 hover:border-accent-blue focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors cursor-pointer">
+                <option value="">Matchup</option>
+              </select>
+            </div>
+          </label>
+
+          <!-- Sportsbook Dropdown -->
+          <label class="flex flex-col gap-1.5 w-full">
+            <span class="font-label text-[11px] font-bold text-dark-primary uppercase tracking-wider">SPORTSBOOK</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-3 text-accent-blue text-lg pointer-events-none" aria-hidden="true">storefront</span>
+              <select id="bookSelect" class="w-full pl-10 pr-9 py-2.5 rounded-lg bg-dark-surface-container-lowest text-dark-on-surface font-body text-[15px] font-medium border border-accent-blue/80 hover:border-accent-blue focus:border-accent-blue focus:ring-1 focus:ring-accent-blue transition-colors cursor-pointer">
+                <option value="" disabled selected>Sportsbook</option>
+                <option value="fanduel">FanDuel</option>
+                <option value="draftkings">DraftKings</option>
+                <option value="betmgm">BetMGM</option>
+                <option value="caesars">Caesars</option>
+                <option value="pointsbetus">PointsBet (Fanatics)</option>
+              </select>
+            </div>
+          </label>
+
+          <!-- Sync Button -->
+          <div class="flex items-end">
+            <button id="btnSync" onclick="handleSyncClick()" type="button" class="w-full md:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-dark-primary-container text-dark-on-primary-container border border-accent-blue hover:bg-accent-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue transition-colors cursor-pointer shadow-[0_0_16px_rgba(37,99,235,0.35)]">
+              <span class="material-symbols-outlined text-lg" aria-hidden="true">sync</span>
+              <span id="sync-btn-label" class="font-label text-sm font-bold">Sync</span>
             </button>
           </div>
-          <span id="propsStatusText" style="font-size: 10px; color: var(--text-muted);">API idle • 0 calls made</span>
         </div>
+      </section>
 
-       <!-- Collapsible Prop Drawers -->
-      <div class="drawer-container" id="propDrawersArea">
-        <!-- Passing Drawer -->
-        <div class="prop-drawer" id="drawer-passing">
-          <button type="button" class="drawer-header" onclick="togglePropDrawer('passing')">
-            <span>Passing Props <span class="drawer-badge" id="count-passing">0</span></span>
-            <span class="drawer-icon" id="icon-passing">▼</span>
+      <!-- Executive Market Decoder Summary Card -->
+      <article id="decodeSection" style="display:none;" aria-label="Market Decoder Executive Summary" class="w-full rounded-xl bg-dark-surface-container-low border border-accent-blue p-5 sm:p-6 shadow-[0_0_28px_rgba(59,130,246,0.22)] flex flex-col gap-4">
+        <header class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-accent-cyan text-xl" aria-hidden="true">analytics</span>
+            <h2 id="decodeTitle" class="font-headline text-lg font-bold text-accent-cyan tracking-wide uppercase">MARKET DECODER</h2>
+          </div>
+
+          <button id="read-aloud-btn" onclick="speakNarrative()" type="button" class="btn-voice inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-dark-surface-container-high text-dark-primary border border-accent-blue/50 hover:border-accent-blue hover:bg-dark-surface-container-highest transition-colors cursor-pointer">
+            <span id="read-aloud-icon" class="material-symbols-outlined text-lg text-accent-cyan" aria-hidden="true">volume_up</span>
+            <span id="read-aloud-label" class="font-label text-sm font-semibold">Read Analysis Aloud</span>
           </button>
-          <div class="drawer-content open" id="content-passing">
-            <div class="empty-drawer-msg">Tap "Fetch Player Props" to query live markets.</div>
+        </header>
+
+        <!-- Stat Pills Row -->
+        <div id="metricsBar" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="rounded-lg bg-dark-surface-container-lowest border border-dark-outline-variant px-4 py-3 flex flex-col items-center justify-center text-center gap-1">
+            <span class="font-label text-[11px] font-semibold text-dark-on-surface-variant uppercase tracking-wider">GAME TOTAL</span>
+            <strong id="valGameTotal" class="font-mono text-xl font-bold text-dark-on-surface tabular-nums">-</strong>
+          </div>
+
+          <div class="rounded-lg bg-dark-surface-container-lowest border border-dark-outline-variant px-4 py-3 flex flex-col items-center justify-center text-center gap-1">
+            <span class="font-label text-[11px] font-semibold text-dark-on-surface-variant uppercase tracking-wider">1H RATIO</span>
+            <strong id="valRatio" class="font-mono text-xl font-bold text-dark-on-surface tabular-nums">-</strong>
+          </div>
+
+          <div class="rounded-lg bg-dark-surface-container-lowest border border-dark-outline-variant px-4 py-3 flex flex-col items-center justify-center text-center gap-1">
+            <span class="font-label text-[11px] font-semibold text-dark-on-surface-variant uppercase tracking-wider">PACE READ</span>
+            <strong id="valPace" class="font-mono text-xl font-bold text-accent-cyan tracking-wide">-</strong>
           </div>
         </div>
 
-        <!-- Rushing Drawer -->
-        <div class="prop-drawer" id="drawer-rushing">
-          <button type="button" class="drawer-header" onclick="togglePropDrawer('rushing')">
-            <span>Rushing Props <span class="drawer-badge" id="count-rushing">0</span></span>
-            <span class="drawer-icon" id="icon-rushing">▼</span>
-          </button>
-          <div class="drawer-content open" id="content-rushing">
-            <div class="empty-drawer-msg">Tap "Fetch Player Props" to query live markets.</div>
-          </div>
+        <!-- Executive Analysis Copy -->
+        <div id="decodeNarrative" class="flex flex-col gap-2 pt-1 text-[15px] leading-relaxed text-dark-on-surface">
+          Select a game to generate the market analysis.
         </div>
+      </article>
 
-        <!-- Receiving Drawer -->
-        <div class="prop-drawer" id="drawer-receiving">
-          <button type="button" class="drawer-header" onclick="togglePropDrawer('receiving')">
-            <span>Receiving Props <span class="drawer-badge" id="count-receiving">0</span></span>
-            <span class="drawer-icon" id="icon-receiving">▼</span>
-          </button>
-          <div class="drawer-content open" id="content-receiving">
-            <div class="empty-drawer-msg">Tap "Fetch Player Props" to query live markets.</div>
+      <!-- Collapsible Market Accordion Cards -->
+      <section aria-label="Market Lines and Props" class="flex flex-col gap-4">
+
+        <!-- 1. CORE MARKETS — GAME & 1H LINES (Expanded) -->
+        <details open class="market-accordion w-full rounded-xl bg-dark-surface-container-low border border-dark-outline-variant overflow-hidden">
+          <summary class="flex items-center justify-between px-5 py-4 bg-dark-surface-container cursor-pointer select-none hover:bg-dark-surface-container-high transition-colors list-none border-b border-dark-outline-variant">
+            <div class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-accent-cyan text-xl" aria-hidden="true">scoreboard</span>
+              <span class="font-headline text-base sm:text-lg font-bold text-accent-cyan uppercase tracking-wider">CORE MARKETS — GAME & 1H LINES</span>
+            </div>
+            <span class="accordion-toggle-pill font-label text-xs font-bold text-dark-on-primary-container px-3 py-1.5 rounded-md bg-dark-primary-container border border-accent-blue shadow-sm">▲ Collapse</span>
+          </summary>
+
+          <div id="gameLinesCards" class="p-4 sm:p-5 bg-dark-surface-container-lowest flex flex-col gap-4">
+            <div class="text-center py-6 text-sm text-dark-on-surface-variant">Select matchup and sportsbook, then click Sync.</div>
           </div>
-        </div>
-      </div>
+        </details>
 
-  <!-- Lean Card Staging Pad (Moved below Step 3 & 4) -->
-  <div class="section-title">
-    <span>LEAN CARD</span>
-    <button style="background:none; border:none; color:var(--text-muted); font-size:11px; cursor:pointer;" onclick="clearLeans()">Clear Pad</button>
-  </div>
-  <div class="lean-grid" id="leanPad">
-    <div style="color:var(--text-muted); font-size:12px; padding:8px;">No plays pinned yet. Pin plays below to stage a ticket.</div>
+        <!-- 2. DERIVATIVE MARKETS — TEAM TOTALS & ALT LINES (Collapsed) -->
+        <details class="market-accordion w-full rounded-xl bg-dark-surface-container-low border border-dark-outline-variant overflow-hidden">
+          <summary class="flex items-center justify-between px-5 py-4 bg-dark-surface-container cursor-pointer select-none hover:bg-dark-surface-container-high transition-colors list-none border-b border-dark-outline-variant">
+            <div class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined text-accent-cyan text-xl" aria-hidden="true">show_chart</span>
+              <span class="font-headline text-base sm:text-lg font-bold text-accent-cyan uppercase tracking-wider">DERIVATIVE MARKETS — TEAM TOTALS & ALT LINES</span>
+            </div>
+            <span class="accordion-toggle-pill font-label text-xs font-bold text-dark-on-primary-container px-3 py-1.5 rounded-md bg-dark-primary-container border border-accent-blue shadow-sm">▼ Expand</span>
+          </summary>
+
+          <div id="derivativeCards" class="p-4 sm:p-5 bg-dark-surface-container-lowest flex flex-col gap-4">
+            <div class="text-center py-6 text-sm text-dark-on-surface-variant">Sync a matchup to decode derivatives.</div>
+          </div>
+        </details>
+
+        <!-- 3. PLAYER PROPS — PASSING, RUSHING & RECEIVING (Collapsed) -->
+        <details id="playerPropsAccordion" class="market-accordion w-full rounded-xl bg-dark-surface-container-low border border-dark-outline-variant overflow-hidden">
+          <summary class="flex items-center justify-between px-5 py-4 bg-dark-surface-container cursor-pointer select-none hover:bg-dark-surface-container-high transition-colors list-none border-b border-dark-outline-variant">
+            <div class="flex flex-col gap-0.5">
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-accent-cyan text-xl" aria-hidden="true">person_search</span>
+                <span class="font-headline text-base sm:text-lg font-bold text-accent-cyan uppercase tracking-wider">PLAYER PROPS — PASSING, RUSHING & RECEIVING</span>
+              </div>
+              <span class="font-body text-xs text-dark-on-surface-variant pl-8">On-demand live prop lines & devigged edges</span>
+            </div>
+            <span class="accordion-toggle-pill font-label text-xs font-bold text-dark-on-primary-container px-3 py-1.5 rounded-md bg-dark-primary-container border border-accent-blue shadow-sm">▼ Expand</span>
+          </summary>
+
+          <div id="propsDrawerBody" class="p-4 sm:p-6 bg-dark-surface-container-lowest flex flex-col gap-5">
+            <!-- API Gatekeeper Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <button id="btnFetchProps" onclick="fetchTier3Props()" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-dark-primary-container text-dark-on-primary-container border border-accent-blue hover:bg-accent-blue transition-colors cursor-pointer shadow-[0_0_16px_rgba(37,99,235,0.35)]">
+                  <span class="material-symbols-outlined text-lg" aria-hidden="true">download</span>
+                  <span class="font-label text-sm font-bold">Fetch Player Props</span>
+                </button>
+                <button onclick="clearTier3Props()" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-dark-surface-container-high text-dark-on-primary-container border border-dark-outline-variant hover:border-accent-blue hover:bg-dark-surface-container-highest transition-colors cursor-pointer">
+                  <span class="font-label text-sm font-semibold">Clear</span>
+                </button>
+              </div>
+              <span id="propsStatusText" class="font-body text-xs font-semibold text-dark-on-surface-variant">API idle • 0 calls made</span>
+            </div>
+
+            <!-- Collapsible Prop Drawers -->
+            <div class="flex flex-col gap-4" id="propDrawersArea">
+              <!-- Passing Drawer -->
+              <details open class="market-accordion w-full rounded-xl bg-dark-surface-container-low border border-dark-outline-variant overflow-hidden" id="drawer-passing">
+                <summary class="flex items-center justify-between px-4 py-3.5 bg-dark-surface-container cursor-pointer select-none hover:bg-dark-surface-container-high transition-colors list-none border-b border-dark-outline-variant">
+                  <div class="flex items-center gap-2.5">
+                    <span class="font-title text-[15px] font-bold text-dark-on-primary-container">Passing Props</span>
+                    <span class="font-label text-xs font-bold px-2.5 py-0.5 rounded-full bg-dark-primary-container text-dark-on-primary-container tabular-nums" id="count-passing">0</span>
+                  </div>
+                  <span class="accordion-toggle-pill font-label text-xs font-bold text-dark-primary px-2.5 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant">▲ Collapse</span>
+                </summary>
+                <div class="p-4 flex flex-col gap-3 bg-dark-surface-container-lowest" id="content-passing">
+                  <div class="text-xs text-dark-on-surface-variant py-2">Tap "Fetch Player Props" to query live markets.</div>
+                </div>
+              </details>
+
+              <!-- Rushing Drawer -->
+              <details open class="market-accordion w-full rounded-xl bg-dark-surface-container-low border border-dark-outline-variant overflow-hidden" id="drawer-rushing">
+                <summary class="flex items-center justify-between px-4 py-3.5 bg-dark-surface-container cursor-pointer select-none hover:bg-dark-surface-container-high transition-colors list-none border-b border-dark-outline-variant">
+                  <div class="flex items-center gap-2.5">
+                    <span class="font-title text-[15px] font-bold text-dark-on-primary-container">Rushing Props</span>
+                    <span class="font-label text-xs font-bold px-2.5 py-0.5 rounded-full bg-dark-primary-container text-dark-on-primary-container tabular-nums" id="count-rushing">0</span>
+                  </div>
+                  <span class="accordion-toggle-pill font-label text-xs font-bold text-dark-primary px-2.5 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant">▲ Collapse</span>
+                </summary>
+                <div class="p-4 flex flex-col gap-3 bg-dark-surface-container-lowest" id="content-rushing">
+                  <div class="text-xs text-dark-on-surface-variant py-2">Tap "Fetch Player Props" to query live markets.</div>
+                </div>
+              </details>
+
+              <!-- Receiving Drawer -->
+              <details open class="market-accordion w-full rounded-xl bg-dark-surface-container-low border border-dark-outline-variant overflow-hidden" id="drawer-receiving">
+                <summary class="flex items-center justify-between px-4 py-3.5 bg-dark-surface-container cursor-pointer select-none hover:bg-dark-surface-container-high transition-colors list-none border-b border-dark-outline-variant">
+                  <div class="flex items-center gap-2.5">
+                    <span class="font-title text-[15px] font-bold text-dark-on-primary-container">Receiving Props</span>
+                    <span class="font-label text-xs font-bold px-2.5 py-0.5 rounded-full bg-dark-primary-container text-dark-on-primary-container tabular-nums" id="count-receiving">0</span>
+                  </div>
+                  <span class="accordion-toggle-pill font-label text-xs font-bold text-dark-primary px-2.5 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant">▲ Collapse</span>
+                </summary>
+                <div class="p-4 flex flex-col gap-3 bg-dark-surface-container-lowest" id="content-receiving">
+                  <div class="text-xs text-dark-on-surface-variant py-2">Tap "Fetch Player Props" to query live markets.</div>
+                </div>
+              </details>
+            </div>
+          </div>
+        </details>
+
+      </section>
+
+      <!-- Lean Card Staging Pad -->
+      <section aria-label="Lean Card Staging Pad" class="w-full rounded-xl bg-dark-surface-container-low border border-dark-outline-variant p-4 sm:p-5 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-positive text-xl" aria-hidden="true">bookmark_added</span>
+            <h2 class="font-headline text-base sm:text-lg font-bold text-dark-on-surface uppercase tracking-wider">LEAN CARD</h2>
+          </div>
+          <button type="button" onclick="clearLeans()" class="font-label text-xs font-semibold text-dark-on-surface-variant hover:text-negative transition-colors cursor-pointer bg-transparent border-none">Clear Pad</button>
+        </div>
+        <div class="lean-grid" id="leanPad">
+          <div class="text-xs text-dark-on-surface-variant py-2">No plays pinned yet. Pin plays above to stage a ticket.</div>
+        </div>
+      </section>
+
+    </main>
   </div>
 
   <script>
@@ -287,32 +345,107 @@
     let pinnedLeans = [];
     let currentSpeechText = "";
 
-    // Pre-populate NFL matchups with runtime diagnostics
+    // Sync accordion Expand/Collapse pill text automatically
+    function bindAccordionPills() {
+      document.querySelectorAll('.market-accordion').forEach(details => {
+        if (details.dataset.pillBound) return;
+        details.dataset.pillBound = 'true';
+        details.addEventListener('toggle', () => {
+          const summary = details.querySelector(':scope > summary');
+          if (!summary) return;
+          const pill = summary.querySelector('.accordion-toggle-pill');
+          if (!pill) return;
+          pill.textContent = details.open ? '\u25B2 Collapse' : '\u25BC Expand';
+        });
+      });
+    }
+
+    // Shared Paired Two-Column Card Renderer (Core, Derivative & Player Props)
+    function renderPairedMarketCard(cardTitle, matchupTag, leftSide, rightSide, badgeText = '') {
+      const renderSide = (side, fallbackSideLabel) => {
+        if (!side) {
+          return `
+            <div class="p-4 flex flex-col justify-center items-center text-xs text-dark-on-surface-variant">
+              ${fallbackSideLabel} line not posted
+            </div>
+          `;
+        }
+        const edgeNum = parseFloat(side.edgePct);
+        const evNum = parseFloat(side.ev100);
+        const edgeColor = edgeNum > 0 ? 'text-positive brightness-125' : (edgeNum < 0 ? 'text-negative brightness-125' : 'text-dark-on-surface-variant');
+        const evColor = evNum > 0 ? 'text-positive brightness-125' : (evNum < 0 ? 'text-negative brightness-125' : 'text-dark-on-surface-variant');
+        const escapedPinTitle = side.pinTitle.replace(/'/g, "\\'");
+        const escapedOdds = String(side.odds).replace(/'/g, "\\'");
+
+        return `
+          <div class="side-block p-4 flex flex-col gap-3 transition-colors">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-baseline gap-2.5 flex-wrap">
+                <span class="font-title text-[15px] font-bold text-dark-on-primary-container tracking-wide">${side.sideLabel}</span>
+                <span class="font-mono text-base font-bold text-accent-cyan tabular-nums">${side.odds}</span>
+              </div>
+              <button type="button" onclick="pinManualLean('${escapedPinTitle}', '${escapedOdds}')" class="inline-flex items-center justify-center px-3.5 py-1.5 rounded-md bg-dark-primary-container text-dark-on-primary-container border border-accent-blue hover:bg-accent-blue font-label text-xs font-bold transition-colors cursor-pointer">
+                +Pin
+              </button>
+            </div>
+
+            <div class="grid grid-cols-5 gap-2 pt-1">
+              <div class="flex flex-col gap-0.5">
+                <span class="font-label text-[10.5px] font-semibold text-dark-on-surface-variant uppercase">Imp%</span>
+                <span class="font-mono text-[13.5px] font-bold text-dark-on-primary-container tabular-nums">${side.impliedProb}%</span>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-label text-[10.5px] font-semibold text-dark-on-surface-variant uppercase">Model%</span>
+                <span class="font-mono text-[13.5px] font-bold text-dark-on-primary-container tabular-nums">${side.modelProb}%</span>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-label text-[10.5px] font-semibold text-dark-on-surface-variant uppercase">Edge</span>
+                <span class="font-mono text-[13.5px] font-bold ${edgeColor} tabular-nums">${edgeNum > 0 ? '+' : ''}${side.edgePct}%</span>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-label text-[10.5px] font-semibold text-dark-on-surface-variant uppercase">EV</span>
+                <span class="font-mono text-[13.5px] font-bold ${evColor} tabular-nums">${evNum > 0 ? '+$' : '-$'}${Math.abs(evNum).toFixed(2)}</span>
+              </div>
+              <div class="flex flex-col gap-0.5">
+                <span class="font-label text-[10.5px] font-semibold text-dark-on-surface-variant uppercase">¼ Kelly</span>
+                <span class="font-mono text-[13.5px] font-bold text-dark-on-primary-container tabular-nums">${parseFloat(side.quarterKelly) > 0 ? side.quarterKelly + '%' : '0.0%'}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      const badgeHtml = badgeText
+        ? `<span class="font-label text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-dark-surface-container-high text-dark-primary border border-dark-outline-variant">${badgeText}</span>`
+        : '';
+
+      return `
+        <article class="w-full rounded-xl bg-dark-surface-container-low border border-dark-outline-variant overflow-hidden">
+          <header class="px-4 py-3 bg-dark-surface-container border-b border-dark-outline-variant flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              ${badgeHtml}
+              <h3 class="font-title text-[15px] sm:text-base font-bold text-dark-on-primary-container">${cardTitle}</h3>
+            </div>
+            <span class="font-label text-[11px] font-bold text-dark-on-surface-variant uppercase tracking-wider shrink-0">${matchupTag}</span>
+          </header>
+          <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-dark-outline-variant">
+            ${renderSide(leftSide, 'Left')}
+            ${renderSide(rightSide, 'Right')}
+          </div>
+        </article>
+      `;
+    }
+
+    // Pre-populate NFL matchups
     async function loadGames() {
       const select = document.getElementById('gameSelect');
       select.innerHTML = '<option value="">Matchup</option>';
 
       try {
         const res = await fetch(`${PROXY_BASE}/api/slate`);
-        console.group('[loadGames] /api/slate Diagnostic');
-        console.log('HTTP Status:', res.status, res.statusText);
-
-        if (!res.ok) {
-          const errText = await res.text();
-          console.error('Non-OK response body:', errText);
-          console.groupEnd();
-          throw new Error(`Proxy returned HTTP ${res.status}`);
-        }
+        if (!res.ok) throw new Error(`Proxy returned HTTP ${res.status}`);
 
         const json = await res.json();
-        console.log('Raw JSON payload:', json);
-        console.log('Payload type:', Array.isArray(json) ? 'Array' : typeof json);
-
-        if (json && typeof json === 'object' && !Array.isArray(json)) {
-          console.log('Top-level keys:', Object.keys(json));
-        }
-
-        // Reliably extract the array of games regardless of wrapper shape
         let games = [];
         if (Array.isArray(json)) {
           games = json;
@@ -327,16 +460,6 @@
             [];
         }
 
-        console.log('Extracted games count:', games.length);
-        if (games.length > 0) {
-          console.log('First game keys:', Object.keys(games[0]));
-          console.log('First game sample:', games[0]);
-        } else {
-          console.warn('No game objects found in /api/slate payload.');
-        }
-        console.groupEnd();
-
-        // Populate #gameSelect
         games.forEach((game, idx) => {
           const away = game.away_team || game.awayTeam || game.away?.name || game.away || 'Away';
           const home = game.home_team || game.homeTeam || game.home?.name || game.home || 'Home';
@@ -351,7 +474,7 @@
           select.appendChild(opt);
         });
       } catch (e) {
-        console.error('Game load error (CORS, network, or parse failure):', e);
+        console.error('Game load error:', e);
       }
     }
 
@@ -362,37 +485,32 @@
 
       const away = selected.dataset.away;
       const home = selected.dataset.home;
+      const shortMatchupTag = formatShortMatchup(`${away} @ ${home}`);
 
-      document.getElementById('decodeSection').style.display = 'block';
+      document.getElementById('decodeSection').style.display = 'flex';
       document.getElementById('decodeNarrative').innerText = "Analyzing sportsbook lines and reverse-engineering pace...";
 
       try {
         const game = JSON.parse(selected.dataset.game);
-
-        // Extract FanDuel and DraftKings bookmaker objects
         const fd = (game.bookmakers || []).find(b => b.key === 'fanduel') || {};
         const dk = (game.bookmakers || []).find(b => b.key === 'draftkings') || {};
-
-        // Helper to find market and outcomes
         const getMarket = (bk, marketKey) => (bk.markets || []).find(m => m.key === marketKey);
 
         const fdTotals = getMarket(fd, 'totals');
         const dkTotals = getMarket(dk, 'totals');
 
-        // Extract Full Game Total line (defaults to 41.5 if unlisted)
         let gTotalLine = 41.5;
-        if (fdTotals && fdTotals.outcomes && fdTotals.outcomes.length > 0) {
+        if (fdTotals?.outcomes?.length > 0) {
           gTotalLine = fdTotals.outcomes[0].point || 41.5;
-        } else if (dkTotals && dkTotals.outcomes && dkTotals.outcomes.length > 0) {
+        } else if (dkTotals?.outcomes?.length > 0) {
           gTotalLine = dkTotals.outcomes[0].point || 41.5;
         }
 
-        // Populate Step 1 & 2 Math Table (Gridiron Terminal Style)
-        const gLTable = document.getElementById('gameLinesTable');
-        if (gLTable) {
+        // Core Markets (Tier 1) Paired Cards
+        const coreContainer = document.getElementById('gameLinesCards');
+        if (coreContainer) {
           const selectedBookKey = (document.getElementById('bookSelect')?.value || 'fanduel').toLowerCase();
           const activeBook = (game.bookmakers || []).find(b => b.key.toLowerCase() === selectedBookKey) || {};
-
           const getBookMarket = (mKey) => (activeBook.markets || []).find(m => m.key === mKey);
           const bkTotals = getBookMarket('totals');
           const bkSpreads = getBookMarket('spreads');
@@ -402,19 +520,13 @@
           const awaySpreadObj = bkSpreads?.outcomes?.find(o => o.name === away);
           const homeSpreadObj = bkSpreads?.outcomes?.find(o => o.name === home);
 
-          // Auto-detecting odds parser: supports Decimal (1.01 - 15.0) and American (abs >= 100)
           const parseOdds = (price) => {
             const p = parseFloat(price);
             if (isNaN(p) || p === 0) return null;
-
-            let decimalOdds;
-            let americanDisplay;
-
+            let decimalOdds, americanDisplay;
             if (p >= 1.01 && p <= 15.0) {
               decimalOdds = p;
-              americanDisplay = decimalOdds >= 2.0
-                ? `+${Math.round((decimalOdds - 1) * 100)}`
-                : `${Math.round(-100 / (decimalOdds - 1))}`;
+              americanDisplay = decimalOdds >= 2.0 ? `+${Math.round((decimalOdds - 1) * 100)}` : `${Math.round(-100 / (decimalOdds - 1))}`;
             } else if (Math.abs(p) >= 100) {
               decimalOdds = p > 0 ? (p / 100) + 1 : (100 / Math.abs(p)) + 1;
               americanDisplay = p > 0 ? `+${Math.round(p)}` : `${Math.round(p)}`;
@@ -424,36 +536,26 @@
             } else {
               return null;
             }
-
-            const impliedProb = 1 / decimalOdds;
-            return { decimalOdds, impliedProb, americanDisplay };
+            return { decimalOdds, impliedProb: 1 / decimalOdds, americanDisplay };
           };
 
-          const toDecimal = (price) => {
-            const parsed = parseOdds(price);
-            return parsed ? parsed.decimalOdds : 1.91;
-          };
-
-          const toImplied = (price) => {
-            const parsed = parseOdds(price);
-            return parsed ? parsed.impliedProb : 0.50;
-          };
-
-          const calcMath = (label, lineVal, priceVal, estimatedTrueProb) => {
+          const buildCoreSide = (sideLabel, pinTitle, lineVal, priceVal, estimatedTrueProb) => {
             if (priceVal === undefined || priceVal === null || priceVal === '') return null;
             const parsed = parseOdds(priceVal);
             if (!parsed) return null;
 
-            const decOdds = toDecimal(priceVal);
-            const impProb = toImplied(priceVal);
+            const decOdds = parsed.decimalOdds;
+            const impProb = parsed.impliedProb;
             const edge = (estimatedTrueProb - impProb) * 100;
             const ev100 = (estimatedTrueProb * (decOdds - 1) - (1 - estimatedTrueProb)) * 100;
             const b = decOdds - 1;
             const rawKelly = b > 0 ? (((b * estimatedTrueProb) - (1 - estimatedTrueProb)) / b) : 0;
             const quarterKelly = rawKelly > 0 ? (rawKelly * 0.25 * 100) : 0;
+            const formattedLine = lineVal !== undefined ? (lineVal > 0 && !sideLabel.includes('OVER') && !sideLabel.includes('UNDER') ? `+${lineVal}` : lineVal) : '';
 
             return {
-              label: `${label} ${lineVal !== undefined ? (lineVal > 0 ? '+' + lineVal : lineVal) : ''}`.trim(),
+              sideLabel: `${sideLabel} ${formattedLine}`.trim(),
+              pinTitle: `${pinTitle} ${formattedLine}`.trim(),
               odds: parsed.americanDisplay,
               impliedProb: (impProb * 100).toFixed(1),
               modelProb: (estimatedTrueProb * 100).toFixed(1),
@@ -463,68 +565,38 @@
             };
           };
 
-         // Dynamic pace derivation from game total
-const gTotal = parseFloat(totalOver?.point || 41.5);
-const isLowTotalGame = gTotal < 42.0;
+          const gTotal = parseFloat(totalOver?.point || 41.5);
+          const isLowTotalGame = gTotal < 42.0;
 
-let overWinProb = 0.50;
-let underWinProb = 0.50;
-let awayCoverProb = 0.50;
-let homeCoverProb = 0.50;
-
-if (isLowTotalGame) {
-  // Low-total / defensive script: leans Under and favors home underdog cover
-  underWinProb = 0.528;
-  overWinProb = 0.472;
-  homeCoverProb = 0.519;
-  awayCoverProb = 0.481;
-} else if (gTotal > 47.0) {
-  // Shootout / high-pace script: leans Over and favors favorite separation
-  overWinProb = 0.525;
-  underWinProb = 0.475;
-  awayCoverProb = 0.515;
-  homeCoverProb = 0.485;
-}
-
-const marketRows = [
-  calcMath(`${away} Spread`, awaySpreadObj?.point, awaySpreadObj?.price, awayCoverProb),
-  calcMath(`${home} Spread`, homeSpreadObj?.point, homeSpreadObj?.price, homeCoverProb),
-  calcMath('Game Total Over', totalOver?.point, totalOver?.price, overWinProb),
-  calcMath('Game Total Under', totalUnder?.point, totalUnder?.price, underWinProb)
-].filter(Boolean);
-
-          if (marketRows.length === 0) {
-            gLTable.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted); text-align:center;">No posted lines for ${selectedBookKey.toUpperCase()} yet.</td></tr>`;
-          } else {
-            gLTable.innerHTML = marketRows.map(r => {
-              const edgeNum = parseFloat(r.edgePct);
-              const edgeColor = edgeNum > 0 ? 'var(--green, #10b981)' : (edgeNum < 0 ? '#ef4444' : 'var(--text-muted)');
-              const evNum = parseFloat(r.ev100);
-              const evColor = evNum > 0 ? 'var(--green, #10b981)' : (evNum < 0 ? '#ef4444' : 'var(--text-muted)');
-
-              return `
-                <tr>
-                  <td>
-                    <div class="market-stack">
-                      <span class="market-name">${r.label}</span>
-                      <span class="market-odds">${r.odds}</span>
-                    </div>
-                  </td>
-                  <td class="num-cell">${r.impliedProb}%</td>
-                  <td class="num-cell">${r.modelProb}%</td>
-                  <td class="num-cell" style="color:${edgeColor}; font-weight:bold;">${edgeNum > 0 ? '+' : ''}${r.edgePct}%</td>
-                  <td class="num-cell" style="color:${evColor};">${evNum > 0 ? '+$' : '-$'}${Math.abs(evNum).toFixed(2)}</td>
-                  <td class="num-cell">${parseFloat(r.quarterKelly) > 0 ? r.quarterKelly + '%' : '0.0%'}</td>
-                  <td style="text-align:center;">
-                    <button class="btn-pin-compact" onclick="pinManualLean('${r.label.replace(/'/g, "\\'")}', '${r.odds}')" title="Pin play">+</button>
-                  </td>
-                </tr>
-              `;
-            }).join('');
+          let overWinProb = 0.50, underWinProb = 0.50, awayCoverProb = 0.50, homeCoverProb = 0.50;
+          if (isLowTotalGame) {
+            underWinProb = 0.528; overWinProb = 0.472;
+            homeCoverProb = 0.519; awayCoverProb = 0.481;
+          } else if (gTotal > 47.0) {
+            overWinProb = 0.525; underWinProb = 0.475;
+            awayCoverProb = 0.515; homeCoverProb = 0.485;
           }
+
+          const awaySpreadSide = buildCoreSide(away, `${away} Spread`, awaySpreadObj?.point, awaySpreadObj?.price, awayCoverProb);
+          const homeSpreadSide = buildCoreSide(home, `${home} Spread`, homeSpreadObj?.point, homeSpreadObj?.price, homeCoverProb);
+          const totalOverSide = buildCoreSide('OVER', 'Game Total Over', totalOver?.point, totalOver?.price, overWinProb);
+          const totalUnderSide = buildCoreSide('UNDER', 'Game Total Under', totalUnder?.point, totalUnder?.price, underWinProb);
+
+          const cards = [];
+          if (awaySpreadSide || homeSpreadSide) {
+            cards.push(renderPairedMarketCard(`GAME SPREAD — ${away} vs ${home}`, shortMatchupTag, awaySpreadSide, homeSpreadSide, 'SPREAD'));
+          }
+          if (totalOverSide || totalUnderSide) {
+            const ptDisplay = totalOver?.point || totalUnder?.point || gTotal;
+            cards.push(renderPairedMarketCard(`GAME TOTAL — ${ptDisplay} Points`, shortMatchupTag, totalOverSide, totalUnderSide, 'TOTAL'));
+          }
+
+          coreContainer.innerHTML = cards.length > 0
+            ? cards.join('')
+            : `<div class="text-center py-6 text-sm text-dark-on-surface-variant">No posted lines for ${selectedBookKey.toUpperCase()} yet.</div>`;
         }
 
-        // Step 3 & 4 Derivatives: Synthesize standard NFL 1H splits (approx. 50% - 0.5 to 1 pt)
+        // Step 3 & 4 Derivatives: Synthesize standard NFL 1H splits
         const h1Line = +(gTotalLine * 0.5 - 0.5).toFixed(1);
         const a1H = +(gTotalLine * 0.24).toFixed(1);
         const h1H = +(gTotalLine * 0.26).toFixed(1);
@@ -535,149 +607,101 @@ const marketRows = [
         const home1HUnder = { line: h1H, odds: '-114' };
         const game1HOver = { line: h1Line, odds: '-110' };
         const game1HUnder = { line: h1Line, odds: '-110' };
-        // Tier 2 Math Helper
-    function calcMath(label, line, oddsStr, modelProb) {
-      if (!line || !oddsStr) return null;
-      const odds = parseInt(oddsStr, 10);
-      let impProb = 0;
-      if (odds < 0) {
-        impProb = Math.abs(odds) / (Math.abs(odds) + 100);
-      } else {
-        impProb = 100 / (odds + 100);
-      }
-      const edge = (modelProb - impProb) * 100;
-      const b = odds < 0 ? (100 / Math.abs(odds)) : (odds / 100);
-      const ev = (modelProb * b - (1 - modelProb)) * 100;
-      const fullKelly = ((b * modelProb) - (1 - modelProb)) / b;
-      const qKelly = fullKelly > 0 ? (fullKelly * 0.25 * 100).toFixed(1) : '0.0';
 
-      return {
-        shortLabel: `${label} ${line}`,
-        odds: oddsStr,
-        impliedProb: (impProb * 100).toFixed(1),
-        modelProb: (modelProb * 100).toFixed(1),
-        edgePct: edge.toFixed(1),
-        ev100: ev.toFixed(2),
-        quarterKelly: qKelly
-      };
-    }
+        function buildDerivativeSide(sideLabel, pinTitle, line, oddsStr, modelProb) {
+          if (!line || !oddsStr) return null;
+          const odds = parseInt(oddsStr, 10);
+          const impProb = odds < 0 ? Math.abs(odds) / (Math.abs(odds) + 100) : 100 / (odds + 100);
+          const edge = (modelProb - impProb) * 100;
+          const b = odds < 0 ? (100 / Math.abs(odds)) : (odds / 100);
+          const ev = (modelProb * b - (1 - modelProb)) * 100;
+          const fullKelly = ((b * modelProb) - (1 - modelProb)) / b;
+          const qKelly = fullKelly > 0 ? (fullKelly * 0.25 * 100).toFixed(1) : '0.0';
 
-        // Populate derivative table body (Tier 2: 7-Column Math)
-    const away1HProb = 0.510;
-    const home1HProb = 0.490;
-    const total1HProb = 0.505;
+          return {
+            sideLabel,
+            pinTitle: `${pinTitle} ${line}`,
+            odds: oddsStr,
+            impliedProb: (impProb * 100).toFixed(1),
+            modelProb: (modelProb * 100).toFixed(1),
+            edgePct: edge.toFixed(1),
+            ev100: ev.toFixed(2),
+            quarterKelly: qKelly
+          };
+        }
 
-    const derivativeRows = [
-      // Away Team Total
-      calcMath(`${away} 1H Team Total Over`, a1H, '-114', away1HProb),
-      calcMath(`${away} 1H Team Total Under`, a1H, '-114', +(1 - away1HProb).toFixed(3)),
+        const away1HProb = 0.510;
+        const home1HProb = 0.490;
+        const total1HProb = 0.505;
 
-      // Home Team Total
-      calcMath(`${home} 1H Team Total Over`, h1H, '-114', home1HProb),
-      calcMath(`${home} 1H Team Total Under`, h1H, '-114', +(1 - home1HProb).toFixed(3)),
+        const derContainer = document.getElementById('derivativeCards');
+        if (derContainer) {
+          const derCards = [
+            renderPairedMarketCard(
+              `${away} — 1H Team Total (${a1H})`,
+              shortMatchupTag,
+              buildDerivativeSide('OVER', `${away} 1H Team Total Over`, a1H, '-114', away1HProb),
+              buildDerivativeSide('UNDER', `${away} 1H Team Total Under`, a1H, '-114', +(1 - away1HProb).toFixed(3)),
+              '1H TEAM TOTAL'
+            ),
+            renderPairedMarketCard(
+              `${home} — 1H Team Total (${h1H})`,
+              shortMatchupTag,
+              buildDerivativeSide('OVER', `${home} 1H Team Total Over`, h1H, '-114', home1HProb),
+              buildDerivativeSide('UNDER', `${home} 1H Team Total Under`, h1H, '-114', +(1 - home1HProb).toFixed(3)),
+              '1H TEAM TOTAL'
+            ),
+            renderPairedMarketCard(
+              `Game 1H Total (${h1Line})`,
+              shortMatchupTag,
+              buildDerivativeSide('OVER', `Game 1H Total Over`, h1Line, '-110', total1HProb),
+              buildDerivativeSide('UNDER', `Game 1H Total Under`, h1Line, '-110', +(1 - total1HProb).toFixed(3)),
+              '1H TOTAL'
+            )
+          ];
+          derContainer.innerHTML = derCards.join('');
+        }
 
-      // 1H Game Total
-      calcMath(`Game 1H Total Over`, h1Line, '-110', total1HProb),
-      calcMath(`Game 1H Total Under`, h1Line, '-110', +(1 - total1HProb).toFixed(3))
-    ].filter(Boolean);
-    const derTable = document.getElementById('propsTable') || document.getElementById('propTable');
-    if (derTable) {
-      if (derivativeRows.length === 0) {
-        derTable.innerHTML = '<tr><td colspan="7" style="color:var(--text-muted); text-align:center; padding:12px;">No derivative lines posted yet.</td></tr>';
-      } else {
-        derTable.innerHTML = derivativeRows.map(r => {
-          const edgeNum = parseFloat(r.edgePct);
-          const edgeColor = edgeNum > 0 ? 'var(--green, #10b981)' : (edgeNum < 0 ? '#ef4444' : 'var(--text-muted)');
-          const evNum = parseFloat(r.ev100);
-          const evColor = evNum > 0 ? 'var(--green, #10b981)' : (evNum < 0 ? '#ef4444' : 'var(--text-muted)');
-
-          return `
-            <tr>
-              <td style="padding: 6px 2px; font-size: 11px; line-height: 1.2;">
-                <strong>${r.shortLabel}</strong><br>
-                <span style="color:var(--text-muted); font-size: 10px;">${r.odds}</span>
-              </td>
-              <td style="padding: 6px 2px; text-align: right; font-size: 11px;">${r.impliedProb}%</td>
-              <td style="padding: 6px 2px; text-align: right; font-size: 11px;">${r.modelProb}%</td>
-              <td style="padding: 6px 2px; text-align: right; font-size: 11px; font-weight: bold; color: ${edgeColor};">
-                ${edgeNum > 0 ? '+' : ''}${r.edgePct}%
-              </td>
-              <td style="padding: 6px 2px; text-align: right; font-size: 11px; color: ${evColor};">
-                ${evNum > 0 ? '+$' : '-$'}${Math.abs(evNum).toFixed(2)}
-              </td>
-              <td style="padding: 6px 2px; text-align: right; font-size: 11px;">
-                ${parseFloat(r.quarterKelly) > 0 ? r.quarterKelly + '%' : '0.0%'}
-              </td>
-              <td style="padding: 6px 2px; text-align: center;">
-                <button class="btn-pin" style="padding: 3px 6px; font-size: 11px;" onclick="pinManualLean('${r.shortLabel}', '${r.odds}')">+</button>
-              </td>
-            </tr>
-          `;
-        }).join('');
-      }
-    }
-
-        // Run Narrative Analysis
+        syncPinHighlights();
         buildDecoderAnalysis(away, home, away1HOver, away1HUnder, home1HOver, home1HUnder, game1HOver, game1HUnder, gTotalLine);
-
       } catch (err) {
         console.error("Decoder error:", err);
         document.getElementById('decodeNarrative').innerText = `Error decoding game: ${err.message}`;
       }
     }
 
-    // Clean State Reset: wipe tables on dropdown change
     function resetDashboardState() {
-  // 1. Clear Step 1 & 2 Math Table
-  const gLTable = document.getElementById('gameLinesTable');
-  if (gLTable) {
-    gLTable.innerHTML = '<tr><td colspan="7" style="color:var(--text-muted); text-align:center; padding:12px;">Selection changed. Click sync to analyze.</td></tr>';
-  }
-
-  // 2. Clear Step 3 & 4 Derivatives Table
-  const derTable = document.getElementById('propsTable') || document.getElementById('propTable');
-  if (derTable) {
-    derTable.innerHTML = '<tr><td colspan="7" style="color:var(--text-muted); text-align:center; padding:12px;">Sync a matchup to decode derivatives.</td></tr>';
-  }
-
-  // 3. Clear Market Decoder narrative & pills
-  const narrative = document.getElementById('decodeNarrative');
-  if (narrative) {
-    narrative.innerHTML = '<p style="color:var(--text-muted);">Click Sync to generate market analysis.</p>';
-  }
-      // 4. Clear Tier 3 Props Table
-    clearTier3Props();
- const totalVal = document.getElementById('valGameTotal');
-  if (totalVal) totalVal.innerText = '-';
-  const ratioVal = document.getElementById('valRatio');
-  if (ratioVal) ratioVal.innerText = '-';
-  const paceVal = document.getElementById('valPace');
-  if (paceVal) paceVal.innerText = '-';
-}
+      const coreContainer = document.getElementById('gameLinesCards');
+      if (coreContainer) {
+        coreContainer.innerHTML = '<div class="text-center py-6 text-sm text-dark-on-surface-variant">Selection changed. Click Sync to analyze.</div>';
+      }
+      const derContainer = document.getElementById('derivativeCards');
+      if (derContainer) {
+        derContainer.innerHTML = '<div class="text-center py-6 text-sm text-dark-on-surface-variant">Sync a matchup to decode derivatives.</div>';
+      }
+      const narrative = document.getElementById('decodeNarrative');
+      if (narrative) {
+        narrative.innerHTML = '<p class="text-dark-on-surface-variant">Click Sync to generate market analysis.</p>';
+      }
+      clearTier3Props();
+      const totalVal = document.getElementById('valGameTotal');
+      if (totalVal) totalVal.innerText = '-';
+      const ratioVal = document.getElementById('valRatio');
+      if (ratioVal) ratioVal.innerText = '-';
+      const paceVal = document.getElementById('valPace');
+      if (paceVal) paceVal.innerText = '-';
+    }
 
     document.getElementById('gameSelect')?.addEventListener('change', resetDashboardState);
     document.getElementById('bookSelect')?.addEventListener('change', resetDashboardState);
-     // --- Tier 3 Drawer Controller ---
-    function togglePropsDrawer() {
-      const body = document.getElementById('propsDrawerBody');
-      const arrow = document.getElementById('propsDrawerArrow');
-      if (!body) return;
-      const isHidden = body.style.display === 'none';
-      body.style.display = isHidden ? 'block' : 'none';
-      if (arrow) arrow.innerText = isHidden ? '▲ Collapse' : '▼ Expand';
-    }
 
-   function clearTier3Props() {
+    function clearTier3Props() {
       const status = document.getElementById('propsStatusText');
       if (status) status.innerText = 'API idle • 0 calls made';
 
-      if (typeof renderPropsToDrawers === 'function') {
-        renderPropsToDrawers([]);
-      }
-
       ['passing', 'rushing', 'receiving'].forEach(cat => {
         const container = document.getElementById(`content-${cat}`);
-        if (container) container.innerHTML = '';
+        if (container) container.innerHTML = '<div class="text-xs text-dark-on-surface-variant py-2">Tap "Fetch Player Props" to query live markets.</div>';
         const countBadge = document.getElementById(`count-${cat}`);
         if (countBadge) countBadge.innerText = '0';
       });
@@ -685,7 +709,6 @@ const marketRows = [
 
     async function fetchTier3Props() {
       const status = document.getElementById('propsStatusText');
-      const tbody = document.getElementById('playerPropsTableBody');
       const btn = document.getElementById('btnFetchProps');
 
       if (status) status.innerText = 'Fetching props from Cloudflare...';
@@ -693,20 +716,19 @@ const marketRows = [
 
       try {
         const gameSelect = document.getElementById('gameSelect');
-    const bookSelect = document.getElementById('bookSelect');
-    const selectedGame = gameSelect ? gameSelect.value : '';
-    const selectedBook = bookSelect ? bookSelect.value : 'fanduel';
+        const bookSelect = document.getElementById('bookSelect');
+        const selectedGame = gameSelect ? gameSelect.value : '';
+        const selectedBook = bookSelect ? bookSelect.value : 'fanduel';
 
-    if (!selectedGame) {
-      if (status) status.innerText = 'Select a matchup first.';
-      if (btn) btn.disabled = false;
-      return;
-    }
+        if (!selectedGame) {
+          if (status) status.innerText = 'Select a matchup first.';
+          if (btn) btn.disabled = false;
+          return;
+        }
 
-    // Call Cloudflare Worker
-    const res = await fetch(`${PROXY_BASE}/props?game=${encodeURIComponent(selectedGame)}&book=${encodeURIComponent(selectedBook)}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const propList = await res.json();
+        const res = await fetch(`${PROXY_BASE}/props?game=${encodeURIComponent(selectedGame)}&book=${encodeURIComponent(selectedBook)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const propList = await res.json();
 
         renderPropsToDrawers(propList);
         if (status) status.innerText = `Loaded ${propList.length} markets • 1 call logged`;
@@ -717,170 +739,160 @@ const marketRows = [
         if (btn) btn.disabled = false;
       }
     }
-    // Toggle Drawer Accordion
-function togglePropDrawer(cat) {
-  const content = document.getElementById(`content-${cat}`);
-  const icon = document.getElementById(`icon-${cat}`);
-  if (content) {
-    const isOpen = content.classList.toggle('open');
-    if (icon) icon.textContent = isOpen ? '▲' : '▼';
-  }
-}
 
-// Populate Passing, Rushing, and Receiving Drawers
-function renderPropsToDrawers(propsList) {
-  const categories = {
-    passing: {
-      'Passing Yards O/U': [],
-      'Passing TDs O/U': [],
-      'Pass Attempts O/U': []
-    },
-    rushing: {
-      'Rushing Yards O/U': [],
-      'Rush Attempts O/U': []
-    },
-    receiving: {
-      'Receiving Yards O/U': [],
-      'Receptions O/U': []
+    // Group and Render Player Props as Paired Over | Under Cards
+    function renderPropsToDrawers(propsList) {
+      const categories = {
+        passing: { 'Passing Yards O/U': [], 'Passing TDs O/U': [], 'Pass Attempts O/U': [] },
+        rushing: { 'Rushing Yards O/U': [], 'Rush Attempts O/U': [] },
+        receiving: { 'Receiving Yards O/U': [], 'Receptions O/U': [] }
+      };
+
+      const gameSelect = document.getElementById('gameSelect');
+      const activeMatchupText = gameSelect && gameSelect.selectedIndex >= 0 ? gameSelect.options[gameSelect.selectedIndex].text : 'Active Matchup';
+      const shortMatchupTag = formatShortMatchup(activeMatchupText);
+
+      const gTotalVal = parseFloat(document.getElementById('valGameTotal')?.innerText) || 39.5;
+      const isDefensiveGame = gTotalVal < 42.0;
+      const isShootout = gTotalVal > 47.0;
+
+      (propsList || []).forEach(r => {
+        const text = (r.shortLabel || r.label || r.market || '').toLowerCase();
+        if (text.includes('pass tds')) categories.passing['Passing TDs O/U'].push(r);
+        else if (text.includes('pass att')) categories.passing['Pass Attempts O/U'].push(r);
+        else if (text.includes('pass')) categories.passing['Passing Yards O/U'].push(r);
+        else if (text.includes('rush att')) categories.rushing['Rush Attempts O/U'].push(r);
+        else if (text.includes('rush')) categories.rushing['Rushing Yards O/U'].push(r);
+        else if (text.includes('receptions')) categories.receiving['Receptions O/U'].push(r);
+        else if (text.includes('rec')) categories.receiving['Receiving Yards O/U'].push(r);
+      });
+
+      const buildPropSideObj = (r, cat, sideType) => {
+        if (!r) return null;
+        let trueProb = 0.50;
+        if (cat === 'passing' || cat === 'receiving') {
+          if (isDefensiveGame) trueProb = sideType === 'UNDER' ? 0.535 : 0.465;
+          else if (isShootout) trueProb = sideType === 'OVER' ? 0.530 : 0.470;
+        } else if (cat === 'rushing') {
+          if (isDefensiveGame) trueProb = sideType === 'OVER' ? 0.525 : 0.475;
+          else if (isShootout) trueProb = sideType === 'UNDER' ? 0.515 : 0.485;
+        }
+
+        const rawOdds = parseInt(r.odds, 10) || -114;
+        const impliedProb = rawOdds < 0 ? Math.abs(rawOdds) / (Math.abs(rawOdds) + 100) : 100 / (rawOdds + 100);
+        const calculatedEdge = (trueProb - impliedProb) * 100;
+        const b = rawOdds < 0 ? (100 / Math.abs(rawOdds)) : (rawOdds / 100);
+        const evVal = (trueProb * b - (1 - trueProb)) * 100;
+        const fullKelly = ((b * trueProb) - (1 - trueProb)) / b;
+        const quarterKellyVal = fullKelly > 0 ? (fullKelly * 0.25 * 100).toFixed(1) : '0.0';
+
+        return {
+          sideLabel: sideType,
+          pinTitle: r.shortLabel || r.label || 'Prop',
+          odds: r.odds || '-114',
+          impliedProb: (impliedProb * 100).toFixed(1),
+          modelProb: (trueProb * 100).toFixed(1),
+          edgePct: calculatedEdge.toFixed(1),
+          ev100: evVal.toFixed(2),
+          quarterKelly: quarterKellyVal
+        };
+      };
+
+      const pairItemsByPlayerAndLine = (items, subTitle, cat) => {
+        const cleanStatName = subTitle.replace(/\s*O\/U$/i, '');
+        const pairedMap = new Map();
+
+        items.forEach(item => {
+          const rawLabel = item.shortLabel || item.label || 'Player Prop';
+          const isOver = /\bover\b/i.test(rawLabel);
+          const isUnder = /\bunder\b/i.test(rawLabel);
+
+          // Extract player name & line number so Over and Under merge into one card
+          const lineMatch = rawLabel.match(/(\d+(?:\.\d+)?)\s*$/);
+          const lineNum = lineMatch ? lineMatch[1] : '';
+          let playerName = rawLabel
+            .replace(/\b(Pass(?:ing)?|Rush(?:ing)?|Rec(?:eiving)?)\s*(Yds|Yards|TDs|Att(?:empts)?|Receptions)?\b/gi, '')
+            .replace(/\b(Over|Under)\b/gi, '')
+            .replace(/(\d+(?:\.\d+)?)\s*$/, '')
+            .replace(/\s+/g, ' ')
+            .trim() || rawLabel;
+
+          const groupKey = `${playerName.toLowerCase()}|${lineNum}`;
+          if (!pairedMap.has(groupKey)) {
+            const displayHeader = lineNum
+              ? `${playerName} — ${cleanStatName} (${lineNum})`
+              : `${playerName} — ${cleanStatName}`;
+            pairedMap.set(groupKey, { header: displayHeader, over: null, under: null });
+          }
+
+          const entry = pairedMap.get(groupKey);
+          if (isUnder) entry.under = item;
+          else if (isOver) entry.over = item;
+          else if (!entry.over) entry.over = item;
+          else entry.under = item;
+        });
+
+        return Array.from(pairedMap.values()).map(group =>
+          renderPairedMarketCard(
+            group.header,
+            shortMatchupTag,
+            buildPropSideObj(group.over, cat, 'OVER'),
+            buildPropSideObj(group.under, cat, 'UNDER')
+          )
+        ).join('');
+      };
+
+      ['passing', 'rushing', 'receiving'].forEach(cat => {
+        const container = document.getElementById(`content-${cat}`);
+        const badge = document.getElementById(`count-${cat}`);
+        const subGroups = categories[cat];
+        const totalCount = Object.values(subGroups).reduce((sum, arr) => sum + arr.length, 0);
+
+        if (badge) badge.textContent = totalCount;
+        if (!container) return;
+
+        if (totalCount === 0) {
+          container.innerHTML = `<div class="text-xs text-dark-on-surface-variant py-2">No ${cat} props available for this matchup.</div>`;
+          return;
+        }
+
+        container.innerHTML = Object.entries(subGroups).map(([subTitle, items], idx) => {
+          const bodyHtml = items.length > 0
+            ? pairItemsByPlayerAndLine(items, subTitle, cat)
+            : `<div class="text-xs text-dark-on-surface-variant py-2">No lines posted yet.</div>`;
+
+          return `
+            <details ${idx === 0 && items.length > 0 ? 'open' : ''} class="market-accordion w-full rounded-lg bg-dark-surface-container-low border border-dark-outline-variant overflow-hidden">
+              <summary class="flex items-center justify-between px-4 py-3 bg-dark-surface-container cursor-pointer select-none hover:bg-dark-surface-container-high transition-colors list-none border-b border-dark-outline-variant">
+                <div class="flex items-center gap-2.5">
+                  <span class="font-label text-sm font-bold text-accent-cyan">${subTitle}</span>
+                  <span class="font-label text-xs font-bold px-2 py-0.5 rounded-full bg-dark-surface-container-high text-dark-primary border border-dark-outline-variant tabular-nums">${items.length}</span>
+                </div>
+                <span class="accordion-toggle-pill font-label text-xs font-bold text-dark-primary px-2.5 py-1 rounded bg-dark-surface-container-high border border-dark-outline-variant">${idx === 0 && items.length > 0 ? '▲ Collapse' : '▼ Expand'}</span>
+              </summary>
+              <div class="p-3.5 bg-dark-surface-container-lowest flex flex-col gap-3">${bodyHtml}</div>
+            </details>
+          `;
+        }).join('');
+      });
+
+      bindAccordionPills();
+      syncPinHighlights();
     }
-  };
 
-  (propsList || []).forEach(r => {
-    const text = (r.shortLabel || r.label || r.market || '').toLowerCase();
-    if (text.includes('pass tds')) {
-      categories.passing['Passing TDs O/U'].push(r);
-    } else if (text.includes('pass att')) {
-      categories.passing['Pass Attempts O/U'].push(r);
-    } else if (text.includes('pass')) {
-      categories.passing['Passing Yards O/U'].push(r);
-    } else if (text.includes('rush att')) {
-      categories.rushing['Rush Attempts O/U'].push(r);
-    } else if (text.includes('rush')) {
-      categories.rushing['Rushing Yards O/U'].push(r);
-    } else if (text.includes('receptions')) {
-      categories.receiving['Receptions O/U'].push(r);
-    } else if (text.includes('rec')) {
-      categories.receiving['Receiving Yards O/U'].push(r);
-    }
-  });
-
-  // Pull active game total from Tier 1 (defaults to 39.5 if not found)
-  const gTotalVal = parseFloat(document.getElementById('valGameTotal')?.innerText) || 39.5;
-  const isDefensiveGame = gTotalVal < 42.0;
-  const isShootout = gTotalVal > 47.0;
-
-  const renderPropRow = (r, cat) => {
-    const labelText = (r.shortLabel || r.label || '').toLowerCase();
-    const isOver = labelText.includes('over');
-    const isUnder = labelText.includes('under');
-
-    // Base devigged coin-flip baseline
-    let trueProb = 0.50;
-
-    // Apply script skews based on category and matchup total
-    if (cat === 'passing' || cat === 'receiving') {
-      if (isDefensiveGame) {
-        trueProb = isUnder ? 0.535 : 0.465;
-      } else if (isShootout) {
-        trueProb = isOver ? 0.530 : 0.470;
-      }
-    } else if (cat === 'rushing') {
-      if (isDefensiveGame) {
-        trueProb = isOver ? 0.525 : 0.475;
-      } else if (isShootout) {
-        trueProb = isUnder ? 0.515 : 0.485;
-      }
-    }
-
-    // Calculate devigged edge against live sportsbook odds
-    const rawOdds = parseInt(r.odds, 10) || -114;
-    const impliedProb = rawOdds < 0
-      ? Math.abs(rawOdds) / (Math.abs(rawOdds) + 100)
-      : 100 / (rawOdds + 100);
-
-    const calculatedEdge = (trueProb - impliedProb) * 100;
-    const b = rawOdds < 0 ? (100 / Math.abs(rawOdds)) : (rawOdds / 100);
-    const evVal = (trueProb * b - (1 - trueProb)) * 100;
-    const fullKelly = ((b * trueProb) - (1 - trueProb)) / b;
-    const quarterKellyVal = fullKelly > 0 ? (fullKelly * 0.25 * 100).toFixed(1) : '0.0';
-
-    const edgeColor = calculatedEdge > 0 ? 'var(--green, #10b981)' : (calculatedEdge < 0 ? '#ef4444' : 'var(--text-muted)');
-    const evColor = evVal > 0 ? 'var(--green, #10b981)' : (evVal < 0 ? '#ef4444' : 'var(--text-muted)');
-    const evSign = evVal > 0 ? '+$' : '-$';
-    const cleanLabel = (r.shortLabel || r.label || 'Prop').replace(/'/g, "\\'");
-    const cleanOdds = r.odds || '-114';
-
-    return `
-      <div style="padding: 8px 10px; border-top: 1px solid var(--border-color, #232d3f); display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
-        <div>
-          <div style="font-weight: 700; color: var(--text-main); font-size: 11px;">${r.shortLabel || r.label || 'Prop'}</div>
-          <div style="color: var(--text-muted); font-size: 10px;">Odds: ${cleanOdds} | Implied: ${(impliedProb * 100).toFixed(1)}%</div>
-        </div>
-        <div style="display: flex; gap: 8px; align-items: center; text-align: right;">
-          <div>
-            <div style="font-weight: 700; color: ${edgeColor};">${calculatedEdge > 0 ? '+' : ''}${calculatedEdge.toFixed(1)}% Edge</div>
-            <div style="font-size: 10px; color: ${evColor};">EV: ${evSign}${Math.abs(evVal).toFixed(2)} | K: ${quarterKellyVal}%</div>
-          </div>
-          <button class="btn-pin" onclick="pinManualLean('${cleanLabel}', '${cleanOdds}')" style="padding: 3px 6px; font-size: 10px; background: transparent; border: 1px solid var(--border-color, #232d3f); color: var(--text-main); border-radius: 4px; cursor: pointer;">+Pin</button>
-        </div>
-      </div>
-    `;
-  };
-
-  ['passing', 'rushing', 'receiving'].forEach(cat => {
-    const container = document.getElementById(`content-${cat}`);
-    const badge = document.getElementById(`count-${cat}`);
-    const subGroups = categories[cat];
-    const totalCount = Object.values(subGroups).reduce((sum, arr) => sum + arr.length, 0);
-
-    if (badge) badge.textContent = totalCount;
-    if (!container) return;
-
-    if (totalCount === 0) {
-      container.innerHTML = `<div class="empty-drawer-msg">No ${cat} props available for this matchup.</div>`;
-      return;
-    }
-
-    container.innerHTML = Object.entries(subGroups).map(([subTitle, items]) => {
-      const countPill = `<span style="background: rgba(59,130,246,0.18); color: #60a5fa; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; margin-left: 6px;">${items.length}</span>`;
-      const bodyHtml = items.length > 0
-        ? items.map(r => renderPropRow(r, cat)).join('')
-        : `<div style="padding: 8px 10px; border-top: 1px solid var(--border-color, #232d3f); color: var(--text-muted); font-size: 11px;">No lines posted yet.</div>`;
-
-      return `
-        <details style="border: 1px solid var(--border-color, #232d3f); border-radius: 6px; margin-bottom: 6px; background: rgba(15, 23, 42, 0.45); overflow: hidden;">
-          <summary style="padding: 9px 10px; cursor: pointer; font-weight: 700; font-size: 12px; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; list-style: none;">
-            <span>${subTitle}${countPill}</span>
-            <span style="color: var(--text-muted); font-size: 10px;">▼</span>
-          </summary>
-          <div>${bodyHtml}</div>
-        </details>
-      `;
-    }).join('');
-  });
-}
-    // Sync button execution
     function handleSyncClick() {
+      const syncLabel = document.getElementById('sync-btn-label');
+      if (syncLabel) {
+        syncLabel.textContent = 'Syncing...';
+        setTimeout(() => { syncLabel.textContent = 'Sync'; }, 900);
+      }
       syncGameData();
     }
 
-    // Manual Pin Action
     function pinManualLean(title, odds) {
       if (typeof pinLean === 'function') {
         pinLean(title, odds);
       }
-    }
-
-    function formatCleanLabel(key, away, home) {
-      return key
-        .replace(/points-away-1h-ou-over/i, `${away} 1H Team Total OVER`)
-        .replace(/points-away-1h-ou-under/i, `${away} 1H Team Total UNDER`)
-        .replace(/points-home-1h-ou-over/i, `${home} 1H Team Total OVER`)
-        .replace(/points-home-1h-ou-under/i, `${home} 1H Team Total UNDER`)
-        .replace(/points-all-1h-ou-over/i, `Game 1H Total OVER`)
-        .replace(/points-all-1h-ou-under/i, `Game 1H Total UNDER`)
-        .replace(/points-all-1q-ou-over/i, `1st Quarter Total OVER`)
-        .replace(/points-all-1q-ou-under/i, `1st Quarter Total UNDER`);
     }
 
     function buildDecoderAnalysis(away, home, away1HOver, away1HUnder, home1HOver, home1HUnder, game1HOver, game1HUnder, customTotal) {
@@ -915,95 +927,97 @@ function renderPropsToDrawers(propsList) {
       let awayTeamTotalNote = (away1HUnder && away1HUnder.line !== '-') ? `${away} first half team total is set at ${away1HUnder.line} with the under priced at ${away1HUnder.odds}. ` : "";
       let homeTeamTotalNote = (home1HUnder && home1HUnder.line !== '-') ? `${home} first half total is set at ${home1HUnder.line}. ` : "";
 
-      // Synthesized Narrative to be Spoken (instant math fallback while Gemini 4 Neon loads)
-        const fallbackSpeech = `${away} at ${home}. ${paceSummary} ${awayTeamTotalNote} ${homeTeamTotalNote} Mathematical lean favors straight single exposure on the First Half structure.`;
-        currentSpeechText = fallbackSpeech;
+      const fallbackSpeech = `${away} at ${home}. ${paceSummary} ${awayTeamTotalNote} ${homeTeamTotalNote} Mathematical lean favors straight single exposure on the First Half structure.`;
+      currentSpeechText = fallbackSpeech;
 
-        const narrativeEl = document.getElementById('decodeNarrative');
-        narrativeEl.innerHTML = `
-          <p style="margin-bottom:8px;">${paceSummary}</p>
-          <p style="color:#94a3b8; font-size:13px; margin-bottom:10px;">${awayTeamTotalNote} ${homeTeamTotalNote}</p>
-          <p id="aiNeonBreakdown" style="color:#38bdf8; font-size:13.5px; line-height:1.5;">Decoding live matchup script with Gemini 4 Neon...</p>
-        `;
+      const narrativeEl = document.getElementById('decodeNarrative');
+      narrativeEl.innerHTML = `
+        <p class="text-dark-on-surface">${paceSummary}</p>
+        <p class="text-dark-on-surface-variant text-sm">${awayTeamTotalNote} ${homeTeamTotalNote}</p>
+        <p id="aiNeonBreakdown" class="text-accent-cyan text-[15px] leading-relaxed">Decoding live matchup script with Gemini 4 Neon...</p>
+      `;
 
-        // Fetch live Gemini 4 Neon narrative from Cloudflare Worker
-        const workerBase = typeof WORKER_URL !== 'undefined' ? WORKER_URL : 'https://sportsbook-decoder-proxy.rpdsr66.workers.dev';
-        const game1HStr = (game1HOver && game1HOver.line !== '-') ? `${game1HOver.line}` : '';
+      const workerBase = typeof WORKER_URL !== 'undefined' ? WORKER_URL : PROXY_BASE;
+      const game1HStr = (game1HOver && game1HOver.line !== '-') ? `${game1HOver.line}` : '';
 
-        fetch(`${workerBase}/api/narrate`, {
+      fetch(`${workerBase}/api/narrate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          matchup: `${away} @ ${home}`,
+          total: gTotalLine ? String(gTotalLine) : '',
+          firstHalfTotal: game1HStr,
+          firstHalfRatio: `${ratio}%`
+        })
+      })
+        .then(res => res.ok ? res.json() : Promise.reject(res.status))
+        .then(data => {
+          if (data && data.narrative) {
+            currentSpeechText = data.narrative;
+            const aiBox = document.getElementById('aiNeonBreakdown');
+            if (aiBox) {
+              aiBox.classList.remove('text-accent-cyan');
+              aiBox.classList.add('text-dark-on-surface');
+              aiBox.innerText = data.narrative;
+            }
+          }
+        })
+        .catch(err => {
+          console.warn('Gemini 4 Neon fallback active:', err);
+          const aiBox = document.getElementById('aiNeonBreakdown');
+          if (aiBox) aiBox.remove();
+        });
+    }
+
+    let currentAudioPlayer = null;
+    async function speakNarrative() {
+      if (!currentSpeechText) return;
+      const labelEl = document.getElementById('read-aloud-label');
+      const iconEl = document.getElementById('read-aloud-icon');
+
+      try {
+        if (currentAudioPlayer) {
+          currentAudioPlayer.pause();
+          currentAudioPlayer = null;
+        }
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        if (labelEl) labelEl.textContent = 'Generating Voice...';
+        if (iconEl) iconEl.textContent = 'hourglass_top';
+
+        const workerBase = typeof WORKER_URL !== 'undefined' ? WORKER_URL : PROXY_BASE;
+        const res = await fetch(`${workerBase}/api/tts`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            matchup: `${away} @ ${home}`,
-            total: gTotalLine ? String(gTotalLine) : '',
-            firstHalfTotal: game1HStr,
-            firstHalfRatio: `${ratio}%`
-          })
-        })
-          .then(res => res.ok ? res.json() : Promise.reject(res.status))
-          .then(data => {
-            if (data && data.narrative) {
-              currentSpeechText = data.narrative;
-              const aiBox = document.getElementById('aiNeonBreakdown');
-              if (aiBox) {
-                aiBox.style.color = '#e2e8f0';
-                aiBox.innerText = data.narrative;
-              }
-            }
-          })
-          .catch(err => {
-            console.warn('Gemini 4 Neon fallback active:', err);
-            const aiBox = document.getElementById('aiNeonBreakdown');
-            if (aiBox) aiBox.remove();
-          });
-      }
+          body: JSON.stringify({ text: currentSpeechText, voice: 'Charon' })
+        });
 
-      // Gemini 3.8 Flash-Lite TTS Voice Engine (with browser fallback)
-      let currentAudioPlayer = null;
-      async function speakNarrative() {
-        if (!currentSpeechText) return;
-        const btn = document.querySelector('.btn-voice');
-        const originalLabel = btn ? btn.innerHTML : '🔊 Read Analysis Aloud';
+        if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
 
-        try {
-          if (currentAudioPlayer) {
-            currentAudioPlayer.pause();
-            currentAudioPlayer = null;
-          }
-          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-          if (btn) btn.innerHTML = '⏳ Generating Voice...';
-
-          const workerBase = typeof WORKER_URL !== 'undefined' ? WORKER_URL : 'https://sportsbook-decoder-proxy.rpdsr66.workers.dev';
-          const res = await fetch(`${workerBase}/api/tts`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: currentSpeechText, voice: 'Charon' })
-          });
-
-          if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
-
-          const audioBlob = await res.blob();
-          const audioUrl = URL.createObjectURL(audioBlob);
-          currentAudioPlayer = new Audio(audioUrl);
-          currentAudioPlayer.onended = () => {
-            if (btn) btn.innerHTML = originalLabel;
-            URL.revokeObjectURL(audioUrl);
-          };
-          if (btn) btn.innerHTML = '🔊 Playing...';
-          await currentAudioPlayer.play();
-        } catch (err) {
-          console.warn('Falling back to device TTS:', err);
-          if (btn) btn.innerHTML = originalLabel;
-          if ('speechSynthesis' in window) {
-            const utter = new SpeechSynthesisUtterance(currentSpeechText);
-            utter.rate = 0.92;
-            utter.pitch = 0.75;
-            window.speechSynthesis.speak(utter);
-          }
+        const audioBlob = await res.blob();
+        const audioUrl = URL.createObjectURL(audioBlob);
+        currentAudioPlayer = new Audio(audioUrl);
+        currentAudioPlayer.onended = () => {
+          if (labelEl) labelEl.textContent = 'Read Analysis Aloud';
+          if (iconEl) iconEl.textContent = 'volume_up';
+          URL.revokeObjectURL(audioUrl);
+        };
+        if (labelEl) labelEl.textContent = 'Playing...';
+        if (iconEl) iconEl.textContent = 'stop_circle';
+        await currentAudioPlayer.play();
+      } catch (err) {
+        console.warn('Falling back to device TTS:', err);
+        if (labelEl) labelEl.textContent = 'Read Analysis Aloud';
+        if (iconEl) iconEl.textContent = 'volume_up';
+        if ('speechSynthesis' in window) {
+          const utter = new SpeechSynthesisUtterance(currentSpeechText);
+          utter.rate = 0.92;
+          utter.pitch = 0.75;
+          window.speechSynthesis.speak(utter);
         }
       }
+    }
 
-   const LEAN_STORAGE_KEY = 'scriptzone_lean_card';
+    const LEAN_STORAGE_KEY = 'scriptzone_lean_card';
     let activeLeanFilter = 'ALL';
 
     function formatShortMatchup(fullMatchup) {
@@ -1040,10 +1054,7 @@ function renderPropsToDrawers(propsList) {
       try {
         const saved = JSON.parse(localStorage.getItem(LEAN_STORAGE_KEY) || '[]');
         if (Array.isArray(saved) && saved.length) {
-          pinnedLeans = saved.map(item => ({
-            inParlay: false,
-            ...item
-          }));
+          pinnedLeans = saved.map(item => ({ inParlay: false, ...item }));
         }
       } catch (e) {
         console.warn('Could not load leans from localStorage:', e);
@@ -1069,12 +1080,8 @@ function renderPropsToDrawers(propsList) {
       }
 
       const rawOdds = parseInt(rawOddsStr, 10) || -110;
-      const impliedProb = rawOdds < 0
-        ? Math.abs(rawOdds) / (Math.abs(rawOdds) + 100)
-        : 100 / (rawOdds + 100);
-      const decimalOdds = rawOdds < 0
-        ? 1 + (100 / Math.abs(rawOdds))
-        : (rawOdds / 100) + 1;
+      const impliedProb = rawOdds < 0 ? Math.abs(rawOdds) / (Math.abs(rawOdds) + 100) : 100 / (rawOdds + 100);
+      const decimalOdds = rawOdds < 0 ? 1 + (100 / Math.abs(rawOdds)) : (rawOdds / 100) + 1;
 
       const edgePct = (trueProb - impliedProb) * 100;
       const b = decimalOdds - 1;
@@ -1086,24 +1093,6 @@ function renderPropsToDrawers(propsList) {
     }
 
     function syncPinHighlights() {
-      if (!document.getElementById('pinHighlightStyle')) {
-        const style = document.createElement('style');
-        style.id = 'pinHighlightStyle';
-        style.textContent = `
-          .pinned-active {
-            background: rgba(16, 185, 129, 0.22) !important;
-            border-color: #10b981 !important;
-            color: #10b981 !important;
-            font-weight: 800 !important;
-          }
-          tr.row-pinned, .row-pinned {
-            background: rgba(16, 185, 129, 0.06) !important;
-            box-shadow: inset 3px 0 0 #10b981;
-          }
-        `;
-        document.head.appendChild(style);
-      }
-
       const pinnedSet = new Set(pinnedLeans.map(l => l.title));
 
       document.querySelectorAll('button[onclick*="pinLean("], button[onclick*="pinManualLean("]').forEach(btn => {
@@ -1113,13 +1102,12 @@ function renderPropsToDrawers(propsList) {
 
         const playTitle = match[2].replace(/\\'/g, "'").replace(/\\"/g, '"');
         const isPinned = pinnedSet.has(playTitle);
-        const isTier3 = btn.innerText.includes('Pin') || btn.innerText.includes('Pinned');
 
         btn.classList.toggle('pinned-active', isPinned);
-        btn.innerText = isPinned ? (isTier3 ? '✓ Pinned' : '✓') : (isTier3 ? '+Pin' : '+');
+        btn.innerText = isPinned ? '✓ Pinned' : '+Pin';
 
-        const row = btn.closest('tr') || btn.parentElement.parentElement;
-        if (row) row.classList.toggle('row-pinned', isPinned);
+        const sideBlock = btn.closest('.side-block');
+        if (sideBlock) sideBlock.classList.toggle('side-pinned', isPinned);
       });
     }
 
@@ -1174,19 +1162,18 @@ function renderPropsToDrawers(propsList) {
       renderLeanPad();
     }
 
-   function renderLeanPad() {
+    function renderLeanPad() {
       const pad = document.getElementById('leanPad');
       if (!pinnedLeans.length) {
         activeLeanFilter = 'ALL';
-        pad.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:8px;">No plays pinned yet. Pin plays below to stage a ticket.</div>';
+        pad.innerHTML = '<div class="text-xs text-dark-on-surface-variant py-2">No plays pinned yet. Pin plays above to stage a ticket.</div>';
         syncPinHighlights();
         return;
       }
 
       const parlayLegs = pinnedLeans.filter(l => l.inParlay);
-
-      // Build unique matchup list for the 13-game slate filter dropdown
       const uniqueMatchups = [...new Set(pinnedLeans.map(l => l.matchup || 'Active Matchup'))];
+
       if (activeLeanFilter === 'PARLAY' && !parlayLegs.length) {
         activeLeanFilter = 'ALL';
       } else if (activeLeanFilter !== 'ALL' && activeLeanFilter !== 'PARLAY' && !uniqueMatchups.includes(activeLeanFilter)) {
@@ -1200,12 +1187,10 @@ function renderPropsToDrawers(propsList) {
         visiblePlays = pinnedLeans.filter(l => (l.matchup || 'Active Matchup') === activeLeanFilter);
       }
 
-      // Rank visible plays from highest straight-bet Edge % down to lowest
       const ranked = [...visiblePlays].sort((a, b) => (b.edgePct ?? -99) - (a.edgePct ?? -99));
       const topPlay = ranked[0];
       const topHasEdge = topPlay && (topPlay.edgePct ?? 0) > 0;
 
-      // 1. Slate Matchup & Checked Parlay Filter Bar (Top Controls)
       const parlayOptionHtml = parlayLegs.length
         ? `<option value="PARLAY" ${activeLeanFilter === 'PARLAY' ? 'selected' : ''}>Checked Parlay Legs (${parlayLegs.length})</option>`
         : '';
@@ -1221,24 +1206,23 @@ function renderPropsToDrawers(propsList) {
       ].join('');
 
       let summaryHtml = `
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
-          <select onchange="setLeanFilter(this.value)" style="background: #0f172a; color: var(--text-main); border: 1px solid var(--border-color, #232d3f); border-radius: 6px; padding: 6px 8px; font-size: 11px; font-weight: 700; flex: 1;">
+        <div style="grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px;">
+          <select onchange="setLeanFilter(this.value)" class="rounded-lg bg-dark-surface-container-lowest text-dark-on-surface border border-dark-outline-variant px-3 py-1.5 text-xs font-bold flex-1">
             ${filterOptionsHtml}
           </select>
-          <span style="font-size: 10px; color: var(--text-muted); white-space: nowrap;">Check legs for Parlay</span>
+          <span class="text-[11px] text-dark-on-surface-variant whitespace-nowrap">Check legs for Parlay</span>
         </div>
       `;
 
-      // 2. Top Straight-Bet Value Callout
       if (topPlay) {
         summaryHtml += `
-          <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid ${topHasEdge ? 'rgba(16, 185, 129, 0.45)' : 'var(--border-color, #232d3f)'}; border-radius: 6px; padding: 10px; margin-bottom: 10px;">
-            <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.5px; color: ${topHasEdge ? 'var(--green, #10b981)' : 'var(--text-muted)'}; margin-bottom: 4px;">
+          <div style="grid-column: 1 / -1; background: rgba(34, 197, 94, 0.08); border: 1px solid ${topHasEdge ? 'rgba(34, 197, 94, 0.45)' : '#434655'}; border-radius: 8px; padding: 10px 12px;">
+            <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.5px; color: ${topHasEdge ? '#22C55E' : '#C3C6D7'}; margin-bottom: 4px;">
               ${topHasEdge ? '★ TOP STRAIGHT-BET VALUE PLAY' : 'STRAIGHT-BET VALUE RANKING (NO +EV EDGE YET)'}
             </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-              <div style="font-size: 12px; font-weight: 700; color: var(--text-main);">${topPlay.title} (${topPlay.odds})</div>
-              <div style="font-size: 11px; font-weight: 700; color: ${topHasEdge ? 'var(--green, #10b981)' : '#ef4444'}; white-space: nowrap;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <div style="font-size: 13px; font-weight: 700; color: #EEEFFF;">${topPlay.title} (${topPlay.odds})</div>
+              <div style="font-size: 12px; font-weight: 700; color: ${topHasEdge ? '#22C55E' : '#F87171'}; white-space: nowrap;">
                 ${topPlay.edgePct > 0 ? '+' : ''}${(topPlay.edgePct || 0).toFixed(1)}% Edge | K: ${(topPlay.quarterKelly || 0).toFixed(1)}%
               </div>
             </div>
@@ -1246,7 +1230,6 @@ function renderPropsToDrawers(propsList) {
         `;
       }
 
-      // 3. Selective Parlay Analyzer (Evaluates ONLY Checked Legs Across All Games)
       if (parlayLegs.length >= 2) {
         const combinedDecimal = parlayLegs.reduce((acc, l) => acc * (l.decimalOdds || 1.909), 1);
         const parlayAmerican = combinedDecimal >= 2
@@ -1260,45 +1243,43 @@ function renderPropsToDrawers(propsList) {
         const fullParlayKelly = ((bParlay * pParlay) - (1 - pParlay)) / bParlay;
         const qParlayKelly = fullParlayKelly > 0 ? (fullParlayKelly * 0.25 * 100).toFixed(2) : '0.00';
 
-        // Check for Same-Game overlap vs. independent cross-game legs
         const matchups = parlayLegs.map(l => l.matchup).filter(Boolean);
         const uniqueGamesInParlay = new Set(matchups).size;
         const hasSameGame = uniqueGamesInParlay < matchups.length;
         const parlayIsPlusEv = parlayEdge > 0;
 
         summaryHtml += `
-          <div style="background: rgba(56, 189, 248, 0.07); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 6px; padding: 10px; margin-bottom: 10px; font-size: 11px;">
+          <div style="grid-column: 1 / -1; background: rgba(56, 189, 248, 0.07); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px; padding: 10px 12px; font-size: 12px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-              <span style="font-weight: 800; color: var(--sky, #38bdf8); letter-spacing: 0.4px;">
+              <span style="font-weight: 800; color: #38BDF8; letter-spacing: 0.4px;">
                 PARLAY ANALYZER (${parlayLegs.length}-LEG • ${uniqueGamesInParlay} ${uniqueGamesInParlay === 1 ? 'GAME' : 'GAMES'})
               </span>
-              <button onclick="clearParlayChecks()" style="background: transparent; border: 1px solid rgba(56, 189, 248, 0.4); color: var(--sky, #38bdf8); border-radius: 4px; padding: 2px 6px; font-size: 10px; cursor: pointer;">Uncheck All</button>
+              <button onclick="clearParlayChecks()" style="background: transparent; border: 1px solid rgba(56, 189, 248, 0.4); color: #38BDF8; border-radius: 4px; padding: 2px 8px; font-size: 11px; cursor: pointer;">Uncheck All</button>
             </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-              <span style="font-weight: 800; color: var(--text-main);">Payout: ${parlayAmerican} (${combinedDecimal.toFixed(2)}x)</span>
-              <span style="font-weight: 700; color: ${parlayIsPlusEv ? 'var(--green, #10b981)' : '#ef4444'};">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; flex-wrap: wrap; gap: 6px;">
+              <span style="font-weight: 800; color: #EEEFFF;">Payout: ${parlayAmerican} (${combinedDecimal.toFixed(2)}x)</span>
+              <span style="font-weight: 700; color: ${parlayIsPlusEv ? '#22C55E' : '#F87171'};">
                 ${parlayEdge > 0 ? '+' : ''}${parlayEdge.toFixed(2)}% Edge | 1/4 K: ${qParlayKelly}%
               </span>
             </div>
-            <div style="color: var(--text-muted); font-size: 10px;">
-              Model Win %: <strong style="color: var(--text-main);">${combinedTrue.toFixed(2)}%</strong> vs. Implied: <strong style="color: var(--text-main);">${combinedImplied.toFixed(2)}%</strong>
+            <div style="color: #C3C6D7; font-size: 11px;">
+              Model Win %: <strong style="color: #EEEFFF;">${combinedTrue.toFixed(2)}%</strong> vs. Implied: <strong style="color: #EEEFFF;">${combinedImplied.toFixed(2)}%</strong>
             </div>
             ${hasSameGame
-              ? `<div style="color: #fbbf24; font-size: 10px; margin-top: 5px;">⚠ Same-Game legs included: sportsbooks apply extra SGP correlation vig to payouts.</div>`
-              : `<div style="color: var(--green, #10b981); font-size: 10px; margin-top: 5px;">✓ Cross-game independent legs (no SGP correlation tax).</div>`
+              ? `<div style="color: #fbbf24; font-size: 11px; margin-top: 5px;">⚠ Same-Game legs included: sportsbooks apply extra SGP correlation vig to payouts.</div>`
+              : `<div style="color: #22C55E; font-size: 11px; margin-top: 5px;">✓ Cross-game independent legs (no SGP correlation tax).</div>`
             }
           </div>
         `;
       } else if (parlayLegs.length === 1) {
         summaryHtml += `
-          <div style="background: rgba(56, 189, 248, 0.05); border: 1px dashed rgba(56, 189, 248, 0.35); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; font-size: 11px; color: var(--sky, #38bdf8); display: flex; justify-content: space-between; align-items: center;">
+          <div style="grid-column: 1 / -1; background: rgba(56, 189, 248, 0.05); border: 1px dashed rgba(56, 189, 248, 0.35); border-radius: 8px; padding: 8px 12px; font-size: 11.5px; color: #38BDF8; display: flex; justify-content: space-between; align-items: center;">
             <span>1 leg selected for parlay — check 1+ more leg (same game or another game) to price ticket.</span>
-            <button onclick="clearParlayChecks()" style="background: transparent; border: none; color: var(--text-muted); font-size: 10px; cursor: pointer; text-decoration: underline;">Clear</button>
+            <button onclick="clearParlayChecks()" style="background: transparent; border: none; color: #C3C6D7; font-size: 11px; cursor: pointer; text-decoration: underline;">Clear</button>
           </div>
         `;
       }
 
-      // 4. Individual Ranked Straight-Bet Cards (No Timestamps — Matchup Badge + Parlay Checkbox)
       const cardsHtml = ranked.map((l, i) => {
         const edge = l.edgePct ?? 0;
         const kStake = l.quarterKelly ?? 0;
@@ -1307,26 +1288,26 @@ function renderPropsToDrawers(propsList) {
         const shortGame = formatShortMatchup(l.matchup);
 
         return `
-          <div class="lean-card" style="border-left: 3px solid ${l.inParlay ? 'var(--sky, #38bdf8)' : (isPos ? 'var(--green, #10b981)' : '#475569')};">
-            <div class="lean-top" style="align-items: center;">
+          <div class="lean-card" style="border-left: 3px solid ${l.inParlay ? '#38BDF8' : (isPos ? '#22C55E' : '#434655')};">
+            <div class="lean-top">
               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: ${l.inParlay ? 'var(--sky, #38bdf8)' : 'var(--text-muted)'}; font-size: 10px; font-weight: 700; background: rgba(15, 23, 42, 0.7); padding: 2px 6px; border-radius: 4px; border: 1px solid ${l.inParlay ? 'rgba(56, 189, 248, 0.5)' : 'var(--border-color, #232d3f)'};">
-                  <input type="checkbox" ${l.inParlay ? 'checked' : ''} onchange="toggleParlayLeg('${escapedTitle}')" style="accent-color: #38bdf8; cursor: pointer; margin: 0;">
+                <label style="display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: ${l.inParlay ? '#38BDF8' : '#C3C6D7'}; font-size: 10.5px; font-weight: 700; background: #0C0E16; padding: 2px 6px; border-radius: 4px; border: 1px solid ${l.inParlay ? 'rgba(56, 189, 248, 0.5)' : '#434655'};">
+                  <input type="checkbox" ${l.inParlay ? 'checked' : ''} onchange="toggleParlayLeg('${escapedTitle}')" style="accent-color: #38BDF8; cursor: pointer; margin: 0;">
                   PARLAY
                 </label>
-                <span style="background: rgba(148, 163, 184, 0.14); color: #cbd5e1; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700;">
+                <span style="background: #282A32; color: #E1E2ED; padding: 2px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 700;">
                   ${shortGame}
                 </span>
-                <span style="color:${isPos ? 'var(--green)' : 'var(--text-muted)'}; font-weight:700; font-size: 10px;">
+                <span style="color:${isPos ? '#22C55E' : '#C3C6D7'}; font-weight:700; font-size: 10.5px;">
                   #${i + 1} ${isPos ? 'VALUE' : 'LOW EDGE'}
                 </span>
               </div>
-              <button onclick="removeLean('${escapedTitle}')" title="Remove play" style="background: transparent; border: none; color: #94a3b8; font-size: 15px; font-weight: 700; cursor: pointer; padding: 0 4px;">×</button>
+              <button onclick="removeLean('${escapedTitle}')" title="Remove play" style="background: transparent; border: none; color: #C3C6D7; font-size: 16px; font-weight: 700; cursor: pointer; padding: 0 4px;">×</button>
             </div>
             <div class="lean-market">${l.title}</div>
             <div class="lean-metrics">
-              <span>Odds: <strong style="color:var(--sky);">${l.odds}</strong></span>
-              <span style="color:${isPos ? 'var(--green)' : '#ef4444'}; font-weight:700;">
+              <span>Odds: <strong style="color:#38BDF8;">${l.odds}</strong></span>
+              <span style="color:${isPos ? '#22C55E' : '#F87171'}; font-weight:700;">
                 ${edge > 0 ? '+' : ''}${edge.toFixed(1)}% Edge | 1/4 K: ${kStake.toFixed(1)}%
               </span>
             </div>
@@ -1334,7 +1315,7 @@ function renderPropsToDrawers(propsList) {
         `;
       }).join('');
 
-     pad.innerHTML = summaryHtml + cardsHtml;
+      pad.innerHTML = summaryHtml + cardsHtml;
       syncPinHighlights();
     }
 
@@ -1346,6 +1327,7 @@ function renderPropsToDrawers(propsList) {
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      bindAccordionPills();
       loadLeansFromStorage();
       loadGames();
     });
