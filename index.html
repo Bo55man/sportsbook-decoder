@@ -384,7 +384,7 @@
                 <span class="font-title text-[15px] font-bold text-dark-on-primary-container tracking-wide">${side.sideLabel}</span>
                 <span class="font-mono text-base font-bold text-accent-cyan tabular-nums">${side.odds}</span>
               </div>
-              <button type="button" onclick="pinManualLean('${escapedPinTitle}', '${escapedOdds}')" class="inline-flex items-center justify-center px-3.5 py-1.5 rounded-md bg-dark-primary-container text-dark-on-primary-container border border-accent-blue hover:bg-accent-blue font-label text-xs font-bold transition-colors cursor-pointer">
+              <button type="button" onclick="pinManualLean('${escapedPinTitle}', '${escapedOdds}', ${side.modelProb}, ${side.edgePct}, ${side.ev100}, ${side.quarterKelly})" class="inline-flex items-center justify-center px-3.5 py-1.5 rounded-md bg-dark-primary-container text-dark-on-primary-container border border-accent-blue hover:bg-accent-blue font-label text-xs font-bold transition-colors cursor-pointer">
                 +Pin
               </button>
             </div>
@@ -435,7 +435,6 @@
         </article>
       `;
     }
-
     // Pre-populate NFL matchups
     async function loadGames() {
       const select = document.getElementById('gameSelect');
@@ -889,12 +888,11 @@
       syncGameData();
     }
 
-    function pinManualLean(title, odds) {
+   function pinManualLean(title, odds, modelPct, edgePct, ev100, qKelly) {
       if (typeof pinLean === 'function') {
-        pinLean(title, odds);
+        pinLean(title, odds, modelPct, edgePct, ev100, qKelly);
       }
     }
-
     function buildDecoderAnalysis(away, home, away1HOver, away1HUnder, home1HOver, home1HUnder, game1HOver, game1HUnder, customTotal) {
       const gTotalLine = Number(customTotal) || 41.5;
       let h1Total = 17.5;
@@ -1111,7 +1109,7 @@
       });
     }
 
-    function pinLean(title, odds) {
+   function pinLean(title, odds, modelPct, edgePct, ev100, qKelly) {
       if (pinnedLeans.some(l => l.title === title)) {
         removeLean(title);
         return;
@@ -1123,7 +1121,27 @@
         ? gameSelect.options[gameSelect.selectedIndex].text
         : 'Active Matchup';
 
-      const math = evaluateLeanMath(title, cleanOdds);
+      let math;
+      if (modelPct !== undefined && edgePct !== undefined && !isNaN(Number(modelPct))) {
+        const rawOdds = parseInt(cleanOdds, 10) || -110;
+        const impliedProb = rawOdds < 0
+          ? Math.abs(rawOdds) / (Math.abs(rawOdds) + 100)
+          : 100 / (rawOdds + 100);
+        const decimalOdds = rawOdds < 0
+          ? 1 + (100 / Math.abs(rawOdds))
+          : (rawOdds / 100) + 1;
+
+        math = {
+          trueProb: Number(modelPct) / 100,
+          impliedProb,
+          decimalOdds,
+          edgePct: Number(edgePct),
+          evVal: Number(ev100) || 0,
+          quarterKelly: Number(qKelly) || 0
+        };
+      } else {
+        math = evaluateLeanMath(title, cleanOdds);
+      }
 
       pinnedLeans.push({
         title,
@@ -1136,7 +1154,6 @@
       saveLeansToStorage();
       renderLeanPad();
     }
-
     function toggleParlayLeg(title) {
       pinnedLeans = pinnedLeans.map(l =>
         l.title === title ? { ...l, inParlay: !l.inParlay } : l
